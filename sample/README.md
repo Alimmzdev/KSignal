@@ -1,0 +1,50 @@
+# Run the JVM chat sample
+
+This example connects to a SignalR hub, joins a room and prints incoming messages. The server below also implements the Echo method used in the library quickstart.
+
+## Start a local hub
+
+With the .NET SDK installed, run `dotnet new web -o ChatServer` outside the repository. Replace `ChatServer/Program.cs` with the following code.
+
+```csharp
+using Microsoft.AspNetCore.SignalR;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSignalR();
+var app = builder.Build();
+app.MapHub<ChatHub>("/chat");
+app.Run();
+
+public class ChatHub : Hub
+{
+    public string Echo(string text) => text;
+
+    public async Task JoinRoom(string room)
+    {
+        await Groups.AddToGroupAsync(Context.ConnectionId, room);
+        await Clients.Group(room).SendAsync("MessageReceived",
+            new { sender = "Server", text = $"Welcome to {room}!" });
+    }
+}
+```
+
+Run `dotnet run --project ChatServer --no-launch-profile --urls http://127.0.0.1:5050`.
+
+## Start the client
+
+From the KSignal repository root with JDK 21 installed, run the following command.
+
+```sh
+HUB_URL=http://127.0.0.1:5050/chat ./gradlew :sample:run
+```
+
+Expect `Server: Welcome to general!` and `Joined room` in either order. Restart the server to exercise reconnection. Press Ctrl+C to exit.
+
+| Environment variable | Purpose |
+| --- | --- |
+| `HUB_URL` | Required HTTP or HTTPS hub URL |
+| `CHAT_ROOM` | Room name, defaults to `general` |
+| `SKIP_NEGOTIATION` | Set to `true` for direct WebSockets |
+| `HUB_TOKEN` | Optional bearer token for a secured hub |
+
+The local hub is anonymous. Use HTTPS for remote hosts. For expiring tokens, replace the environment lookup in [Main.kt](src/main/kotlin/Main.kt) with your application's token provider.

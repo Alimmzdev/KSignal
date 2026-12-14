@@ -6,18 +6,29 @@ A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub 
 
 The snapshot is available from a local build. There is no Maven Central release yet.
 
-## Try it
+## Connect from commonMain
 
-Use JDK 21. Clone the repository and run the JVM sample against a test hub.
+Pass a hub URL and an existing Ktor client with the WebSockets plugin installed. The server defines the method names, argument types and event payloads. For example, a hub with an `Echo(string text)` method returning a string can be called like this.
 
-```sh
-export HUB_URL=https://example.org/realtime
-export UNIT_ID=demo
-# Provide HUB_TOKEN through your environment or secret manager.
-./gradlew :sample:run
+```kotlin
+import io.github.alimmzdev.ksignal.HubConnectionBuilder
+import io.ktor.client.HttpClient
+import kotlinx.serialization.json.JsonPrimitive
+
+suspend fun echo(client: HttpClient, hubUrl: String, text: String): String {
+    val hub = HubConnectionBuilder.create(hubUrl)
+        .withHttpClient(client)
+        .build()
+    try {
+        hub.start()
+        return hub.invoke<String>("Echo", listOf(JsonPrimitive(text)))
+    } finally {
+        hub.stop()
+    }
+}
 ```
 
-The sample connects directly over WebSockets. Set `NEGOTIATE=true` to POST to the hub's negotiate endpoint first. See [Main.kt](sample/src/main/kotlin/Main.kt) for the full example. Adapt the example string ID and location fields to your hub schema.
+For a long-lived connection, start once and stop when the owning scope ends. The [JVM sample](sample/) shows typed events, authentication and reconnects.
 
 ## Add to a KMP app
 
@@ -31,9 +42,9 @@ commonMain.dependencies {
 
 Supply a Ktor 3.3.1 WebSocket engine in each platform source set, for example CIO on JVM, OkHttp on Android, Darwin on iOS and JS on WasmJS. Install `WebSockets` on the injected client. Your application owns that client and closes it after all hubs stop.
 
-## Subscribe to a device
+## Listen for events and reconnect
 
-This example uses the Locant-style `/realtime` contract with a placeholder host. Start collecting before subscribing. A hub subscription belongs to a connection, so register it again in `onReconnected`.
+The [chat example](sample/src/main/kotlin/Main.kt) uses an application-defined `JoinRoom` method and a `MessageReceived` event. Collect before joining so that the first event can arrive before the server returns a completion. SignalR group membership belongs to the connection, so join again after reconnecting.
 
 ```kotlin
 import io.github.alimmzdev.ksignal.*
@@ -44,33 +55,29 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
-data class UnitLocationChangedMessage(
-    val unitId: String,
-    val latitude: Double,
-    val longitude: Double
-)
+data class ChatMessage(val sender: String, val text: String)
 
-suspend fun track(
+suspend fun listen(
     client: HttpClient,
-    unitId: String,
-    token: suspend () -> String,
-    update: (UnitLocationChangedMessage) -> Unit
+    hubUrl: String,
+    room: String,
+    token: suspend () -> String?,
+    receive: (ChatMessage) -> Unit
 ) = coroutineScope {
-    val args = listOf(JsonPrimitive(unitId))
-    val hub = HubConnectionBuilder.create("https://example.org/realtime")
+    val args = listOf(JsonPrimitive(room))
+    val hub = HubConnectionBuilder.create(hubUrl)
         .withHttpClient(client)
         .withAccessTokenFactory { token() }
-        .skipNegotiation()
         .withAutomaticReconnect(Backoff(initialMs = 1000, maxMs = 30000))
-        .onReconnected { invoke<Unit>("SubscribeDevice", args) }
+        .onReconnected { invoke<Unit>("JoinRoom", args) }
         .build()
 
     val listener = launch(start = CoroutineStart.UNDISPATCHED) {
-        hub.on<UnitLocationChangedMessage>("UnitLocationChanged").collect { update(it) }
+        hub.on<ChatMessage>("MessageReceived").collect { receive(it) }
     }
     try {
         hub.start()
-        hub.invoke<Unit>("SubscribeDevice", args)
+        hub.invoke<Unit>("JoinRoom", args)
         hub.state.first { it == HubState.Disconnected }
     } finally {
         listener.cancel()
@@ -81,7 +88,7 @@ suspend fun track(
 
 ## Behavior and limits
 
-- Standard negotiation uses a bearer token and selects WebSockets with text transfer. Direct mode skips the POST. Each attempt reads a fresh token for the WebSocket query. Use HTTPS and disable URL logging on the client and server.
+- Standard negotiation uses a bearer token and selects WebSockets with text transfer. Use `.skipNegotiation()` to connect directly to a WebSocket endpoint. Each attempt reads a fresh token for the WebSocket query. Use HTTPS and disable URL logging on the client and server.
 - `send("Notify", args)` returns after sending. `invoke<T>` waits for a matching completion. Catch `CompletionException` for hub errors and `ConnectionException` for connection failures. Wrap calls in `withTimeout` for application deadlines. Calls in flight fail on disconnect and are never replayed.
 - `on<T>` decodes a single event argument in order with no replay. Collectors belong to the calling scope. Messages are limited to 1,048,576 UTF-16 code units. A backlog above 256 queued events closes the connection to avoid unbounded memory use.
 - `state` is a StateFlow of Disconnected, Connecting, Connected and Reconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.
@@ -97,6 +104,6 @@ suspend fun track(
 | iOS arm64, simulator arm64 and x64 | `./gradlew :ksignal:compileKotlinIosArm64 :ksignal:iosSimulatorArm64Test` on Apple Silicon |
 | WasmJS browser | `./gradlew :ksignal:compileTestKotlinWasmJs` |
 
-The common tests use a fake transport and virtual time. Device testing and interoperability with a production-configured ASP.NET Core hub remain release checks.
+The common tests use a fake transport and virtual time. Runtime testing on each target and interoperability with a production-configured ASP.NET Core hub remain release checks.
 
 See [Contributing](CONTRIBUTING.md), [Security](SECURITY.md) and [License](LICENSE).

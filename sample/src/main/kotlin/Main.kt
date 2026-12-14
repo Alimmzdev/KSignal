@@ -8,28 +8,28 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
-data class UnitLocationChangedMessage(val unitId: String, val latitude: Double, val longitude: Double)
+data class ChatMessage(val sender: String, val text: String)
 
 fun main() = runBlocking<Unit> {
     val url = requireNotNull(System.getenv("HUB_URL"))
-    val args = listOf(JsonPrimitive(requireNotNull(System.getenv("UNIT_ID"))))
+    val args = listOf(JsonPrimitive(System.getenv("CHAT_ROOM") ?: "general"))
     val client = HttpClient(CIO) { install(WebSockets) }
     val hub = HubConnectionBuilder.create(url)
         .withHttpClient(client)
-        .skipNegotiation(System.getenv("NEGOTIATE") != "true")
+        .skipNegotiation(System.getenv("SKIP_NEGOTIATION") == "true")
         .withAccessTokenFactory { System.getenv("HUB_TOKEN") }
         .withAutomaticReconnect()
-        .onReconnected { invoke<Unit>("SubscribeDevice", args) }
+        .onReconnected { invoke<Unit>("JoinRoom", args) }
         .build()
     val collector = launch(start = CoroutineStart.UNDISPATCHED) {
-        hub.on<UnitLocationChangedMessage>("UnitLocationChanged").collect {
-            println("Location update received")
+        hub.on<ChatMessage>("MessageReceived").collect {
+            println("${it.sender}: ${it.text}")
         }
     }
     try {
         hub.start()
-        hub.invoke<Unit>("SubscribeDevice", args)
-        println("Subscribed")
+        hub.invoke<Unit>("JoinRoom", args)
+        println("Joined room")
         hub.state.first { it == HubState.Disconnected }
     } finally {
         collector.cancel()

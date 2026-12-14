@@ -70,7 +70,7 @@ class HubTest {
         var subscribed = false
         val hub = HubConnection(
             { sockets.removeFirst() }, Backoff(10, 10, 0.0),
-            { invoke<Unit>("SubscribeDevice", listOf(JsonPrimitive("id"))); subscribed = true },
+            { invoke<Unit>("JoinRoom", listOf(JsonPrimitive("general"))); subscribed = true },
             dispatcher = StandardTestDispatcher(testScheduler)
         )
         hub.start()
@@ -84,7 +84,7 @@ class HubTest {
         advanceTimeBy(30001)
         assertEquals(HubState.Reconnecting, hub.state.value)
         advanceTimeBy(10)
-        assertTrue("SubscribeDevice" in b.sent.last())
+        assertTrue("JoinRoom" in b.sent.last())
         b.receive("""{"type":3,"invocationId":"1"}""")
         runCurrent()
         assertTrue(subscribed)
