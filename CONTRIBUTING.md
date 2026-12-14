@@ -7,3 +7,5 @@ Run `./gradlew :ksignal:jvmTest :ksignal:compileTestKotlinWasmJs :sample:install
 Keep protocol logic in commonMain. Add a deterministic test using the fake transport for behavior changes. Avoid real credentials and live service dependencies. Discuss breaking changes in an issue first.
 
 Contributions are accepted under Apache-2.0.
+
+See the [release guide](RELEASING.md) for signing and Maven Central staging.

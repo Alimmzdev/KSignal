@@ -1,0 +1,47 @@
+# Releasing KSignal
+
+The release workflow stages a signed Kotlin Multiplatform publication under `dev.alimmz:ksignal`. Normal builds default to a local snapshot. Only a stable tag such as `v0.1.0` on a commit reachable from main starts staging.
+
+## One-time setup
+
+1. Verify `dev.alimmz` in [Central Portal](https://central.sonatype.com/publishing/namespaces). Generate a user token under [Account](https://central.sonatype.com/account). Save both generated fields in a password manager.
+2. Use a dedicated, passphrase-protected OpenPGP signing key. On a trusted computer with GnuPG, run the following commands. Replace the example identity with a public maintainer identity. Enter a strong passphrase at the prompt and keep a secure backup of the key and revocation certificate.
+
+   ```sh
+   gpg --quick-generate-key "Your Name <public@example.org>" rsa4096 sign 2y
+   gpg --list-secret-keys --fingerprint
+   ```
+
+3. Set `FPR` to the full fingerprint of the new signing key. Upload only the public key to a keyserver and confirm it can be found.
+
+   ```sh
+   FPR=YOUR_FULL_FINGERPRINT
+   gpg --keyserver hkps://keyserver.ubuntu.com --send-keys "$FPR"
+   ```
+
+4. Create a [GitHub environment](https://github.com/Alimmzdev/KSignal/settings/environments) named `maven-central`. Restrict deployments to release tags matching `v*.*.*`. Configure reviewer approval where available. Add these environment secrets.
+
+   | Secret | Value |
+   | --- | --- |
+   | `MAVEN_CENTRAL_USERNAME` | Username generated with the Central Portal token |
+   | `MAVEN_CENTRAL_PASSWORD` | Password generated with that token |
+   | `SIGNING_KEY` | Entire ASCII-armored private key including both delimiter lines |
+   | `SIGNING_PASSWORD` | Signing key passphrase |
+
+   To set the private key directly using authenticated GitHub CLI, run this pipeline in Bash on the trusted computer. Never paste a private key into a chat, issue or repository.
+
+   ```bash
+   set -o pipefail
+   gpg --armor --export-secret-keys "$FPR" | gh secret set SIGNING_KEY --repo Alimmzdev/KSignal --env maven-central
+   ```
+
+## Stage and publish
+
+Review the main branch, confirm CI passes, update the README for the planned version and check that Central has no existing release for those coordinates. From a clean, current checkout of main, use an unused version.
+
+```sh
+git tag -a v0.1.0 -m "KSignal 0.1.0"
+git push origin v0.1.0
+```
+
+Watch [Actions](https://github.com/Alimmzdev/KSignal/actions/workflows/release.yml). Review the validated deployment in [Central Portal](https://central.sonatype.com/publishing/deployments). Check version, signatures and all seven modules including the root publication. Click Publish only when ready. Published versions are immutable. Drop an incorrect staging deployment before retrying.

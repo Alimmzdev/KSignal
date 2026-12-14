@@ -1,0 +1,49 @@
+name: Stage Maven Central release
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check release tag and source
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-disabled: true
+      - name: Test and compile
+        run: ./gradlew --no-daemon :ksignal:jvmTest :ksignal:iosSimulatorArm64Test :ksignal:compileAndroidMain :ksignal:compileTestKotlinWasmJs
+      - name: Sign and stage for manual approval in Central Portal
+        shell: bash
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in mavenCentralUsername mavenCentralPassword signingInMemoryKey signingInMemoryKeyPassword; do
+            key="ORG_GRADLE_PROJECT_$name"
+            [[ -n "${!key:-}" ]] || { echo "Missing secret for $name"; exit 1; }
+          done
+          ./gradlew --no-daemon --no-configuration-cache -PreleaseVersion="$VERSION" :ksignal:publishToMavenCentral

@@ -1,7 +1,7 @@
 plugins {
     kotlin("multiplatform")
     id("com.android.kotlin.multiplatform.library")
-    `maven-publish`
+    id("com.vanniktech.maven.publish") version "0.34.0"
 }
 
 kotlin {
@@ -27,6 +27,37 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+        }
+    }
+}
+
+mavenPublishing {
+    publishToMavenCentral()
+    if (providers.gradleProperty("releaseVersion").isPresent) {
+        signAllPublications()
+    }
+
+    pom {
+        name.set("KSignal")
+        description.set("Kotlin Multiplatform client for ASP.NET Core SignalR using Ktor and coroutines.")
+        url.set("https://github.com/Alimmzdev/KSignal")
+        licenses {
+            license {
+                name.set("Apache License, Version 2.0")
+                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+            }
+        }
+        developers {
+            developer {
+                id.set("Alimmzdev")
+                name.set("Ali Mohammadzadeh")
+                url.set("https://alimmz.dev")
+            }
+        }
+        scm {
+            url.set("https://github.com/Alimmzdev/KSignal")
+            connection.set("scm:git:https://github.com/Alimmzdev/KSignal.git")
+            developerConnection.set("scm:git:ssh://git@github.com/Alimmzdev/KSignal.git")
         }
     }
 }
