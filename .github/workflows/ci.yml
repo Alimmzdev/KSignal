@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            tasks: :ksignal:jvmTest :ksignal:compileTestKotlinWasmJs :ksignal:compileAndroidMain :sample:installDist
+          - runner: macos-latest
+            tasks: :ksignal:compileKotlinIosArm64 :ksignal:iosSimulatorArm64Test
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew ${{ matrix.tasks }}

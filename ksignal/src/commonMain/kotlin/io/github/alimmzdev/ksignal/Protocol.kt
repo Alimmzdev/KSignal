@@ -1,0 +1,57 @@
+package io.github.alimmzdev.ksignal
+
+import kotlin.math.pow
+import kotlin.random.Random
+import kotlinx.serialization.json.*
+
+internal const val RS = '\u001e'
+internal const val HANDSHAKE = """{"protocol":"json","version":1}"""
+internal const val PING = """{"type":6}"""
+
+internal class Framer {
+    private val partial = StringBuilder()
+    fun feed(chunk: String): List<String> = buildList {
+        for (c in chunk) {
+            if (c == RS) {
+                add(partial.toString())
+                partial.clear()
+            } else {
+                require(partial.length < 1_048_576)
+                partial.append(c)
+            }
+        }
+    }
+}
+
+internal fun invocation(target: String, args: List<JsonElement>, id: String?) = buildJsonObject {
+    put("type", 1)
+    put("target", target)
+    put("arguments", JsonArray(args))
+    if (id != null) put("invocationId", id)
+}.toString()
+
+class Backoff(
+    private val initialMs: Long = 1000,
+    private val maxMs: Long = 30000,
+    private val jitter: Double = 0.25,
+) {
+    init {
+        require(initialMs in 1..maxMs && jitter in 0.0..1.0)
+    }
+
+    fun delayMs(attempt: Int): Long {
+        require(attempt >= 0)
+        val base = (initialMs * 2.0.pow(attempt)).coerceAtMost(maxMs.toDouble())
+        return (base * (1 - Random.nextDouble() * jitter)).toLong().coerceAtLeast(1)
+    }
+}
+
+enum class HubState { Disconnected, Connecting, Connected, Reconnecting }
+
+fun interface Logger {
+    fun log(message: String)
+}
+
+class CompletionException(val serverError: String) : Exception("Hub invocation failed")
+class ConnectionException : Exception("SignalR connection failed or closed")
+internal class HubClose(val retry: Boolean) : Exception()
