@@ -2,9 +2,9 @@
 
 A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub client across Android, iOS, JVM and WasmJS browser applications. KSignal uses Ktor WebSockets, coroutines and kotlinx.serialization.
 
-**Pre-release** · Apache-2.0 · Maven coordinates `dev.alimmz:ksignal:0.1.0-SNAPSHOT`
+[**v0.1.0**](https://github.com/Alimmzdev/KSignal/releases/tag/v0.1.0) · Apache-2.0 · `dev.alimmz:ksignal:0.1.0`
 
-The snapshot is available from a local build. There is no Maven Central release yet.
+Check [Maven Central](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.1.0) for availability. You can also build a local snapshot from source.
 
 ## Connect from commonMain
 
@@ -32,7 +32,15 @@ For a long-lived connection, start once and stop when the owning scope ends. The
 
 ## Add to a KMP app
 
-Run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+With `mavenCentral()` configured, use the following dependency once the release is available.
+
+```kotlin
+commonMain.dependencies {
+    implementation("dev.alimmz:ksignal:0.1.0")
+}
+```
+
+For a local snapshot, run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
