@@ -4,7 +4,7 @@ The release workflow stages a signed Kotlin Multiplatform publication under `dev
 
 ## One-time setup
 
-1. Verify `dev.alimmz` in [Central Portal](https://central.sonatype.com/publishing/namespaces). Generate a user token under [Account](https://central.sonatype.com/account). Save both generated fields in a password manager.
+1. Verify `dev.alimmz` in [Central Portal](https://central.sonatype.com/publishing/namespaces). Open [User Tokens](https://central.sonatype.com/usertoken), select **Generate User Token**, then choose a display name and expiration date. Save both generated fields in a password manager.
 2. Use a dedicated, passphrase-protected OpenPGP signing key. On a trusted computer with GnuPG, run the following commands. Replace the example identity with a public maintainer identity. Enter a strong passphrase at the prompt and keep a secure backup of the key and revocation certificate.
 
    ```sh
