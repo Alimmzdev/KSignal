@@ -6,6 +6,6 @@ plugins {
 }
 
 allprojects {
-    group = "io.github.alimmzdev"
+    group = "dev.alimmz"
     version = "0.1.0-SNAPSHOT"
 }

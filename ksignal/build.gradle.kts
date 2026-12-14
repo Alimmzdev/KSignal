@@ -7,7 +7,7 @@ plugins {
 kotlin {
     jvm()
     androidLibrary {
-        namespace = "io.github.alimmzdev.ksignal"
+        namespace = "dev.alimmz.ksignal"
         compileSdk = 35
         minSdk = 23
     }

@@ -2,7 +2,7 @@
 
 A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub client across Android, iOS, JVM and WasmJS browser applications. KSignal uses Ktor WebSockets, coroutines and kotlinx.serialization.
 
-**Pre-release** · Apache-2.0 · Maven coordinates `io.github.alimmzdev:ksignal:0.1.0-SNAPSHOT`
+**Pre-release** · Apache-2.0 · Maven coordinates `dev.alimmz:ksignal:0.1.0-SNAPSHOT`
 
 The snapshot is available from a local build. There is no Maven Central release yet.
 
@@ -11,7 +11,7 @@ The snapshot is available from a local build. There is no Maven Central release 
 Pass a hub URL and an existing Ktor client with the WebSockets plugin installed. The server defines the method names, argument types and event payloads. For example, a hub with an `Echo(string text)` method returning a string can be called like this.
 
 ```kotlin
-import io.github.alimmzdev.ksignal.HubConnectionBuilder
+import dev.alimmz.ksignal.HubConnectionBuilder
 import io.ktor.client.HttpClient
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -36,7 +36,7 @@ Run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Bui
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.alimmzdev:ksignal:0.1.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.1.0-SNAPSHOT")
 }
 ```
 
@@ -47,7 +47,7 @@ Supply a Ktor 3.3.1 WebSocket engine in each platform source set, for example CI
 The [chat example](sample/src/main/kotlin/Main.kt) uses an application-defined `JoinRoom` method and a `MessageReceived` event. Collect before joining so that the first event can arrive before the server returns a completion. SignalR group membership belongs to the connection, so join again after reconnecting.
 
 ```kotlin
-import io.github.alimmzdev.ksignal.*
+import dev.alimmz.ksignal.*
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*

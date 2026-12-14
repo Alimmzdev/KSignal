@@ -1,4 +1,4 @@
-package io.github.alimmzdev.ksignal
+package dev.alimmz.ksignal
 
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
