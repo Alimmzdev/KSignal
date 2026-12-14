@@ -14,10 +14,10 @@ jobs:
             tasks: :ksignal:compileKotlinIosArm64 :ksignal:iosSimulatorArm64Test
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6.5.0
       - run: ./gradlew ${{ matrix.tasks }}
