@@ -43,3 +43,24 @@ suspend fun echo(http: HttpClient, hubUrl: String, message: String): String {
 The hub needs a method named `Echo` that accepts a string and returns a string. If you need a server to try it with, the [chat sample](https://github.com/Alimmzdev/KSignal/tree/main/sample) includes an ASP.NET Core hub and a JVM client.
 
 The application owns the injected `HttpClient`. Reuse it and close it when all connections using it have stopped.
+
+## Authentication and diagnostics in 0.3.0
+
+These APIs are available in the development snapshot. Configure bearer tokens with
+`withAccessTokenFactory { ... }`. The factory runs for every connection attempt.
+For a native client whose server expects an Authorization header, use
+`withWebSocketAuthentication(WebSocketAuthentication.BearerHeader)`. Keep the
+default query mode for WasmJS because browsers cannot attach WebSocket headers.
+
+Use `withNegotiationHeaders(mapOf(...))` for the HTTP negotiation request and
+`withWebSocketHeaders(mapOf(...))` for the native WebSocket upgrade. If an access
+token is supplied, it takes precedence over an Authorization header on requests
+where KSignal uses bearer authentication. A token returned by successful
+negotiation applies to that attempt. SignalR negotiation redirects remain unsupported.
+
+Catch `ConnectionStageException` to inspect the stage and available HTTP status,
+or `ConnectionTimeoutException` for a connection or receive timeout. The
+`serverError` field may contain untrusted server text. Treat it as sensitive.
+`withDiagnostics(DiagnosticLogger { level, message -> ... })` reports connection
+progress without URLs, token values, custom headers, or payloads. Logging
+configured separately on the injected Ktor client follows that client's settings.

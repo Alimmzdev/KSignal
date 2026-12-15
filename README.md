@@ -46,7 +46,7 @@ For a local snapshot, run `./gradlew :ksignal:publishToMavenLocal` with the Andr
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.2.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.3.0-SNAPSHOT")
 }
 ```
 

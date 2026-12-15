@@ -53,5 +53,4 @@ fun interface Logger {
 }
 
 class CompletionException(val serverError: String) : Exception("Hub invocation failed")
-class ConnectionException : Exception("SignalR connection failed or closed")
 internal class HubClose(val retry: Boolean, val reason: String?) : Exception()

@@ -9,6 +9,7 @@ data class DisconnectInfo(
     val cause: DisconnectCause,
     val connectionId: String?,
     val serverError: String? = null,
+    val failure: ConnectionException? = null,
 )
 
 internal class Lifecycle {

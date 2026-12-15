@@ -35,8 +35,17 @@ class HubTest {
 
     @Test fun rejectedHandshake() = runTest {
         val socket = Fake("""{"error":"denied"}""")
-        val hub = HubConnection({ socket }, dispatcher = StandardTestDispatcher(testScheduler))
-        assertFailsWith<ConnectionException> { hub.start() }
+        val messages = mutableListOf<String>()
+        val hub = HubConnection(
+            { socket },
+            dispatcher = StandardTestDispatcher(testScheduler),
+            diagnostics = DiagnosticLogger { _, message -> messages.add(message) },
+        )
+        val error = assertFailsWith<ConnectionStageException> { hub.start() }
+        assertEquals(ConnectionStage.Handshake, error.stage)
+        assertEquals("denied", error.serverError)
+        assertTrue(messages.any { it.contains("Handshake") })
+        assertTrue(messages.none { it.contains("denied") })
         assertTrue(socket.closed)
         assertEquals(HubState.Disconnected, hub.state.value)
     }
@@ -219,6 +228,7 @@ class HubTest {
         advanceTimeBy(30035)
         assertEquals(4, calls)
         assertEquals(DisconnectCause.Timeout, losses.single().cause)
+        assertEquals(ConnectionStage.Receive, assertIs<ConnectionTimeoutException>(losses.single().failure).stage)
         hub.stop()
         assertEquals(HubState.Disconnected, hub.state.value)
     }
