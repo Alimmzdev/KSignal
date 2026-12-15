@@ -10,13 +10,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 
 class HubConnection internal constructor(
-    private val connect: suspend () -> Transport,
+    private val connect: suspend ((ConnectionStage) -> Unit) -> Transport,
     private val retry: Backoff? = null,
     private val logger: Logger = Logger {},
     private val pingMs: Long = 15000,
     private val timeoutMs: Long = 30000,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val hooks: Lifecycle = Lifecycle(),
+    private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
     private class Owner(val hub: HubConnection) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Owner>
@@ -95,7 +96,7 @@ class HubConnection internal constructor(
         } catch (_: Exception) {
             currentCoroutineContext().ensureActive()
             socket.shutdown()
-            throw ConnectionException()
+            throw ConnectionStageException(ConnectionStage.Send)
         }
     }
 
@@ -157,14 +158,16 @@ class HubConnection internal constructor(
 
     private suspend fun runConnection(ready: CompletableDeferred<Unit>) {
         var lastId: String? = null
+        var connected = false
         var cause = DisconnectInfo(DisconnectCause.Stopped, null)
         try {
             runAttempts(ready) {
+                if (it.cause == DisconnectCause.Stopped) connected = true
                 cause = it
                 lastId = it.connectionId
             }
         } finally {
-            if (ready.isCompleted) {
+            if (connected) {
                 val end = if (currentCoroutineContext().isActive) cause
                     else DisconnectInfo(DisconnectCause.Stopped, lastId)
                 status.value = HubState.Disconnecting
@@ -182,18 +185,30 @@ class HubConnection internal constructor(
         var lastId: String? = null
         while (currentCoroutineContext().isActive) {
             var transport: Transport? = null
+            var pendingError: ConnectionException = ConnectionException()
             val failure: DisconnectInfo
+            var timeoutStage = ConnectionStage.Connect
             try {
                 val frames = Framer()
                 val (socket, messages) = withTimeout(timeoutMs) {
-                    val opened = connect()
+                    val opened = connect { timeoutStage = it }
                     transport = opened
-                    write(opened, HANDSHAKE)
-                    var batch = emptyList<String>()
-                    while (batch.isEmpty()) batch = frames.feed(opened.read())
-                    val response = json.parseToJsonElement(batch.first()).jsonObject
-                    check("error" !in response && "type" !in response)
-                    opened to batch.drop(1)
+                    timeoutStage = ConnectionStage.Handshake
+                    diagnostics.record(LogLevel.Debug, "Starting hub handshake")
+                    atStage(ConnectionStage.Handshake) {
+                        write(opened, HANDSHAKE)
+                        var batch = emptyList<String>()
+                        while (batch.isEmpty()) batch = frames.feed(opened.read())
+                        val response = json.parseToJsonElement(batch.first()).jsonObject
+                        if ("error" in response) {
+                            throw ConnectionStageException(
+                                ConnectionStage.Handshake,
+                                serverError = response["error"]?.jsonPrimitive?.contentOrNull,
+                            )
+                        }
+                        check("type" !in response)
+                        opened to batch.drop(1)
+                    }
                 }
                 lock.withLock {
                     currentCoroutineContext().ensureActive()
@@ -204,24 +219,41 @@ class HubConnection internal constructor(
                     status.value = HubState.Connected
                 }
                 attempt = 0
+                diagnostics.record(LogLevel.Info, "Hub connected")
+                timeoutStage = ConnectionStage.Receive
                 val resumed = !ready.complete(Unit)
                 listen(socket, frames, messages, resumed)
                 return
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                failure = when (e) {
-                    is HubClose -> DisconnectInfo(DisconnectCause.ServerClose, lastId, e.reason)
-                    is TimeoutCancellationException -> DisconnectInfo(DisconnectCause.Timeout, lastId)
-                    else -> DisconnectInfo(DisconnectCause.ConnectionLost, lastId)
+                val error = when (e) {
+                    is TimeoutCancellationException -> ConnectionTimeoutException(timeoutStage)
+                    is ConnectionException -> e
+                    else -> ConnectionStageException(timeoutStage)
+                }
+                if (e is HubClose) {
+                    diagnostics.record(LogLevel.Info, "Server closed the connection")
+                } else {
+                    pendingError = error
+                    diagnostics.record(LogLevel.Warning, error.message ?: "Hub connection failed")
+                }
+                failure = when {
+                    e is HubClose -> DisconnectInfo(DisconnectCause.ServerClose, lastId, e.reason)
+                    error is ConnectionTimeoutException -> DisconnectInfo(DisconnectCause.Timeout, lastId, failure = error)
+                    else -> DisconnectInfo(DisconnectCause.ConnectionLost, lastId, failure = error)
                 }
                 report(failure)
-                if (!ready.isCompleted || retry == null || (e is HubClose && !e.retry)) return
+                if (!ready.isCompleted) {
+                    ready.completeExceptionally(error)
+                    return
+                }
+                if (retry == null || (e is HubClose && !e.retry)) return
             } finally {
                 withContext(NonCancellable) {
                     lock.withLock {
                         active = null
                         negotiatedId.value = null
-                        pending.values.forEach { it.completeExceptionally(ConnectionException()) }
+                        pending.values.forEach { it.completeExceptionally(pendingError) }
                         pending.clear()
                     }
                     transport?.shutdown()
@@ -233,6 +265,7 @@ class HubConnection internal constructor(
             }
             if (attempt == 0) hooks.reconnecting.notifyEach(logger) { it(this, failure) }
             runCatching { logger.log("Reconnecting") }
+            diagnostics.record(LogLevel.Info, "Reconnecting")
             delay(requireNotNull(retry).delayMs(attempt++))
         }
     }

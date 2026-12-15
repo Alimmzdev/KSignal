@@ -35,8 +35,17 @@ class HubTest {
 
     @Test fun rejectedHandshake() = runTest {
         val socket = Fake("""{"error":"denied"}""")
-        val hub = HubConnection({ socket }, dispatcher = StandardTestDispatcher(testScheduler))
-        assertFailsWith<ConnectionException> { hub.start() }
+        val messages = mutableListOf<String>()
+        val hub = HubConnection(
+            { socket },
+            dispatcher = StandardTestDispatcher(testScheduler),
+            diagnostics = DiagnosticLogger { _, message -> messages.add(message) },
+        )
+        val error = assertFailsWith<ConnectionStageException> { hub.start() }
+        assertEquals(ConnectionStage.Handshake, error.stage)
+        assertEquals("denied", error.serverError)
+        assertTrue(messages.any { it.contains("Handshake") })
+        assertTrue(messages.none { it.contains("denied") })
         assertTrue(socket.closed)
         assertEquals(HubState.Disconnected, hub.state.value)
     }
@@ -219,7 +228,38 @@ class HubTest {
         advanceTimeBy(30035)
         assertEquals(4, calls)
         assertEquals(DisconnectCause.Timeout, losses.single().cause)
+        assertEquals(ConnectionStage.Receive, assertIs<ConnectionTimeoutException>(losses.single().failure).stage)
         hub.stop()
         assertEquals(HubState.Disconnected, hub.state.value)
+    }
+
+    @Test fun startupTimeoutReportsCurrentStage() = runTest {
+        for (stage in listOf(ConnectionStage.Authentication, ConnectionStage.Negotiation, ConnectionStage.WebSocket)) {
+            val hub = HubConnection(
+                { entering -> entering(stage); awaitCancellation() },
+                dispatcher = StandardTestDispatcher(testScheduler),
+            )
+            val failure = assertFailsWith<ConnectionTimeoutException> { hub.start() }
+            assertEquals(stage, failure.stage)
+            assertEquals(HubState.Disconnected, hub.state.value)
+        }
+    }
+
+    @Test fun pendingInvokeReceivesTypedFailureWithoutPayload() = runTest {
+        val socket = Fake()
+        val messages = mutableListOf<String>()
+        val hub = HubConnection(
+            { socket },
+            dispatcher = StandardTestDispatcher(testScheduler),
+            diagnostics = DiagnosticLogger { _, message -> messages.add(message) },
+        )
+        hub.start()
+        val pending = async(start = CoroutineStart.UNDISPATCHED) {
+            assertFailsWith<ConnectionStageException> { hub.invoke<Unit>("Echo") }
+        }
+        socket.receive("private-payload")
+        assertEquals(ConnectionStage.Receive, pending.await().stage)
+        assertTrue(messages.none { "private-payload" in it })
+        hub.stop()
     }
 }

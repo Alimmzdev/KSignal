@@ -13,6 +13,10 @@ class HubConnectionBuilder private constructor(private val url: String) {
     private var retry: Backoff? = null
     private val hooks = Lifecycle()
     private var logger = Logger {}
+    private var diagnostics = DiagnosticLogger { _, _ -> }
+    private var headers = emptyMap<String, String>()
+    private var webSocketHeaders = emptyMap<String, String>()
+    private var authentication = WebSocketAuthentication.Query
     private var ping = 15000L
     private var timeout = 30000L
 
@@ -26,6 +30,11 @@ class HubConnectionBuilder private constructor(private val url: String) {
     fun onClosed(block: suspend HubConnection.(DisconnectInfo) -> Unit) =
         apply { hooks.closed += block }
     fun withLogger(value: Logger) = apply { logger = value }
+    fun withDiagnostics(value: DiagnosticLogger) = apply { diagnostics = value }
+    fun withNegotiationHeaders(values: Map<String, String>) = apply { headers = values.toMap() }
+    fun withWebSocketHeaders(values: Map<String, String>) = apply { webSocketHeaders = values.toMap() }
+    fun withWebSocketAuthentication(value: WebSocketAuthentication) = apply { authentication = value }
+
     fun withKeepAlive(pingMs: Long, serverTimeoutMs: Long) = apply {
         require(pingMs > 0 && serverTimeoutMs > pingMs)
         ping = pingMs
@@ -36,9 +45,15 @@ class HubConnectionBuilder private constructor(private val url: String) {
         val http = requireNotNull(client) { "Supply an HttpClient with WebSockets installed" }
         val direct = skip
         val factory = token
+        val options = SocketOptions(headers, webSocketHeaders, authentication)
+        val diagnosticLogger = diagnostics
         return HubConnection(
-            { openSocket(http, url, direct, factory()) },
-            retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot()
+            { entering ->
+                entering(ConnectionStage.Authentication)
+                val credential = atStage(ConnectionStage.Authentication) { factory()?.takeIf { it.isNotBlank() } }
+                openSocket(http, url, direct, credential, options, diagnosticLogger, entering)
+            },
+            retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger
         )
     }
 }
