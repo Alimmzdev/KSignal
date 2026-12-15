@@ -6,6 +6,8 @@ A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub 
 
 Check [Maven Central](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.1.0) for availability. You can also build a local snapshot from source.
 
+The documentation includes a [quickstart](docs/getting-started.md) and [setup for each platform](docs/platform-setup.md).
+
 ## Connect from commonMain
 
 Pass a hub URL and an existing Ktor client with the WebSockets plugin installed. The server defines the method names, argument types and event payloads. For example, a hub with an `Echo(string text)` method returning a string can be called like this.
