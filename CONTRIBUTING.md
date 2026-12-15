@@ -9,3 +9,12 @@ Keep protocol logic in commonMain. Add a deterministic test using the fake trans
 Contributions are accepted under Apache-2.0.
 
 See the [release guide](RELEASING.md) for signing and Maven Central staging.
+
+## Submit a change
+
+1. Search open issues and pull requests. Open an issue first for a breaking API change, new transport, or new dependency. Small fixes and documentation updates can go straight to a pull request.
+2. Fork the repository, create a branch from `main`, and open a pull request targeting `main`. Use a draft pull request if you want early feedback.
+3. Explain the problem and your change. Link any related issue, list the platforms you checked, and update the examples for public API changes.
+4. Address review feedback and wait for CI before merging. CI checks JVM tests, Android and WasmJS compilation, and the iOS simulator. A maintainer handles the merge.
+
+Follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities through the process in [SECURITY.md](SECURITY.md).

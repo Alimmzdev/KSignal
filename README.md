@@ -157,4 +157,4 @@ When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 
 The common tests use a fake transport and virtual time. Runtime testing on each target and interoperability with a production-configured ASP.NET Core hub remain release checks.
 
-See [Contributing](CONTRIBUTING.md), [Security](SECURITY.md) and [License](LICENSE).
+See [Contributing](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), [Security](SECURITY.md) and [License](LICENSE).
