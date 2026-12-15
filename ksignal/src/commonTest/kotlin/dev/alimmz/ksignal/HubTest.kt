@@ -232,4 +232,34 @@ class HubTest {
         hub.stop()
         assertEquals(HubState.Disconnected, hub.state.value)
     }
+
+    @Test fun startupTimeoutReportsCurrentStage() = runTest {
+        for (stage in listOf(ConnectionStage.Authentication, ConnectionStage.Negotiation, ConnectionStage.WebSocket)) {
+            val hub = HubConnection(
+                { entering -> entering(stage); awaitCancellation() },
+                dispatcher = StandardTestDispatcher(testScheduler),
+            )
+            val failure = assertFailsWith<ConnectionTimeoutException> { hub.start() }
+            assertEquals(stage, failure.stage)
+            assertEquals(HubState.Disconnected, hub.state.value)
+        }
+    }
+
+    @Test fun pendingInvokeReceivesTypedFailureWithoutPayload() = runTest {
+        val socket = Fake()
+        val messages = mutableListOf<String>()
+        val hub = HubConnection(
+            { socket },
+            dispatcher = StandardTestDispatcher(testScheduler),
+            diagnostics = DiagnosticLogger { _, message -> messages.add(message) },
+        )
+        hub.start()
+        val pending = async(start = CoroutineStart.UNDISPATCHED) {
+            assertFailsWith<ConnectionStageException> { hub.invoke<Unit>("Echo") }
+        }
+        socket.receive("private-payload")
+        assertEquals(ConnectionStage.Receive, pending.await().stage)
+        assertTrue(messages.none { "private-payload" in it })
+        hub.stop()
+    }
 }

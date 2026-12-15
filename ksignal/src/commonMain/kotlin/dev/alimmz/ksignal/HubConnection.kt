@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 
 class HubConnection internal constructor(
-    private val connect: suspend () -> Transport,
+    private val connect: suspend ((ConnectionStage) -> Unit) -> Transport,
     private val retry: Backoff? = null,
     private val logger: Logger = Logger {},
     private val pingMs: Long = 15000,
@@ -185,12 +185,13 @@ class HubConnection internal constructor(
         var lastId: String? = null
         while (currentCoroutineContext().isActive) {
             var transport: Transport? = null
+            var pendingError: ConnectionException = ConnectionException()
             val failure: DisconnectInfo
             var timeoutStage = ConnectionStage.Connect
             try {
                 val frames = Framer()
                 val (socket, messages) = withTimeout(timeoutMs) {
-                    val opened = connect()
+                    val opened = connect { timeoutStage = it }
                     transport = opened
                     timeoutStage = ConnectionStage.Handshake
                     diagnostics.record(LogLevel.Debug, "Starting hub handshake")
@@ -230,10 +231,15 @@ class HubConnection internal constructor(
                     is ConnectionException -> e
                     else -> ConnectionStageException(timeoutStage)
                 }
-                diagnostics.record(LogLevel.Warning, error.message ?: "Hub connection failed")
-                failure = when (e) {
-                    is HubClose -> DisconnectInfo(DisconnectCause.ServerClose, lastId, e.reason)
-                    is TimeoutCancellationException -> DisconnectInfo(DisconnectCause.Timeout, lastId, failure = error)
+                if (e is HubClose) {
+                    diagnostics.record(LogLevel.Info, "Server closed the connection")
+                } else {
+                    pendingError = error
+                    diagnostics.record(LogLevel.Warning, error.message ?: "Hub connection failed")
+                }
+                failure = when {
+                    e is HubClose -> DisconnectInfo(DisconnectCause.ServerClose, lastId, e.reason)
+                    error is ConnectionTimeoutException -> DisconnectInfo(DisconnectCause.Timeout, lastId, failure = error)
                     else -> DisconnectInfo(DisconnectCause.ConnectionLost, lastId, failure = error)
                 }
                 report(failure)
@@ -247,7 +253,7 @@ class HubConnection internal constructor(
                     lock.withLock {
                         active = null
                         negotiatedId.value = null
-                        pending.values.forEach { it.completeExceptionally(ConnectionException()) }
+                        pending.values.forEach { it.completeExceptionally(pendingError) }
                         pending.clear()
                     }
                     transport?.shutdown()

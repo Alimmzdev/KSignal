@@ -48,9 +48,10 @@ class HubConnectionBuilder private constructor(private val url: String) {
         val options = SocketOptions(headers, webSocketHeaders, authentication)
         val diagnosticLogger = diagnostics
         return HubConnection(
-            {
-                val credential = atStage(ConnectionStage.Authentication) { factory() }
-                openSocket(http, url, direct, credential, options, diagnosticLogger)
+            { entering ->
+                entering(ConnectionStage.Authentication)
+                val credential = atStage(ConnectionStage.Authentication) { factory()?.takeIf { it.isNotBlank() } }
+                openSocket(http, url, direct, credential, options, diagnosticLogger, entering)
             },
             retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger
         )

@@ -53,10 +53,11 @@ For a native client whose server expects an Authorization header, use
 default query mode for WasmJS because browsers cannot attach WebSocket headers.
 
 Use `withNegotiationHeaders(mapOf(...))` for the HTTP negotiation request and
-`withWebSocketHeaders(mapOf(...))` for the native WebSocket upgrade. If an access
-token is supplied, it takes precedence over an Authorization header on requests
-where KSignal uses bearer authentication. A token returned by successful
-negotiation applies to that attempt. SignalR negotiation redirects remain unsupported.
+`withWebSocketHeaders(mapOf(...))` for the native WebSocket upgrade. A nonblank token
+replaces any `access_token` in the hub URL and any `Authorization` header
+configured through the builder. Negotiation uses a bearer header. WebSockets
+send the token using the selected mode. A token returned by successful
+negotiation applies only to the current attempt. SignalR negotiation redirects remain unsupported.
 
 Catch `ConnectionStageException` to inspect the stage and available HTTP status,
 or `ConnectionTimeoutException` for a connection or receive timeout. The

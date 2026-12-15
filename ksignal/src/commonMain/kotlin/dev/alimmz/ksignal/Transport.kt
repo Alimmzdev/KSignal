@@ -23,6 +23,23 @@ internal data class SocketOptions(
     val authentication: WebSocketAuthentication = WebSocketAuthentication.Query,
 )
 
+internal fun HttpRequestBuilder.configureSocket(
+    endpoint: Url,
+    options: SocketOptions,
+    token: String?,
+) {
+    url(endpoint)
+    options.webSocketHeaders.forEach { (name, value) -> header(name, value) }
+    if (token != null) {
+        headers.remove(HttpHeaders.Authorization)
+        url.parameters.remove("access_token")
+        when (options.authentication) {
+            WebSocketAuthentication.Query -> url.parameters["access_token"] = token
+            WebSocketAuthentication.BearerHeader -> bearerAuth(token)
+        }
+    }
+}
+
 internal suspend fun openSocket(
     client: HttpClient,
     url: String,
@@ -30,15 +47,19 @@ internal suspend fun openSocket(
     token: String?,
     options: SocketOptions,
     diagnostics: DiagnosticLogger,
+    entering: (ConnectionStage) -> Unit,
 ): Transport {
+    entering(ConnectionStage.Connect)
     val endpoint = URLBuilder(url)
     var publicId: String? = null
     require(endpoint.protocol == URLProtocol.HTTP || endpoint.protocol == URLProtocol.HTTPS)
     var socketToken = token
     if (!skip) atStage(ConnectionStage.Negotiation) {
+        entering(ConnectionStage.Negotiation)
         diagnostics.record(LogLevel.Debug, "Starting negotiation")
         val negotiation = URLBuilder(endpoint.build()).apply {
             encodedPath = encodedPath.trimEnd('/') + "/negotiate"
+            if (token != null) parameters.remove("access_token")
             parameters["negotiateVersion"] = "1"
         }
         val response = client.post(negotiation.build()) {
@@ -59,29 +80,21 @@ internal suspend fun openSocket(
             )
         }
         check("url" !in body)
-        socketToken = body["accessToken"]?.jsonPrimitive?.contentOrNull ?: token
+        socketToken = body["accessToken"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: token
         check(body.getValue("availableTransports").jsonArray.any {
             it.jsonObject["transport"]?.jsonPrimitive?.content == "WebSockets" &&
                 JsonPrimitive("Text") in it.jsonObject.getValue("transferFormats").jsonArray
         })
         publicId = body["connectionId"]?.jsonPrimitive?.contentOrNull
-        endpoint.parameters["id"] = (body["connectionToken"] ?: body.getValue("connectionId")).jsonPrimitive.content
+        val id = body["connectionToken"]?.jsonPrimitive?.contentOrNull ?: publicId
+        check(!id.isNullOrBlank())
+        endpoint.parameters["id"] = id
     }
     endpoint.protocol = if (endpoint.protocol == URLProtocol.HTTPS) URLProtocol.WSS else URLProtocol.WS
-    val credential = socketToken
-    if (credential != null && options.authentication == WebSocketAuthentication.Query) {
-        endpoint.parameters["access_token"] = credential
-    }
+    entering(ConnectionStage.WebSocket)
     diagnostics.record(LogLevel.Debug, "Opening WebSocket")
     val socket = atStage(ConnectionStage.WebSocket) {
-        client.webSocketSession {
-            url(endpoint.build())
-            options.webSocketHeaders.forEach { (name, value) -> header(name, value) }
-            if (credential != null && options.authentication == WebSocketAuthentication.BearerHeader) {
-                headers.remove(HttpHeaders.Authorization)
-                bearerAuth(credential)
-            }
-        }
+        client.webSocketSession { configureSocket(endpoint.build(), options, socketToken) }
     }
     return object : Transport {
         override val connectionId = publicId

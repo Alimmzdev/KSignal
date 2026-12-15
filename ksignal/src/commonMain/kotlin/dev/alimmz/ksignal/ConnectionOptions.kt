@@ -1,5 +1,7 @@
 package dev.alimmz.ksignal
 
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.CancellationException
 
 /** Use Query for browser WebSockets, which do not permit custom headers. */
@@ -33,6 +35,10 @@ internal inline fun <T> atStage(stage: ConnectionStage, block: () -> T): T {
         throw e
     } catch (e: ConnectionException) {
         throw e
+    } catch (_: HttpRequestTimeoutException) {
+        throw ConnectionTimeoutException(stage)
+    } catch (e: ResponseException) {
+        throw ConnectionStageException(stage, e.response.status.value)
     } catch (_: Exception) {
         throw ConnectionStageException(stage)
     }
