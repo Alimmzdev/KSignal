@@ -1,0 +1,26 @@
+import { defineConfig } from 'vitepress'
+
+export default defineConfig({
+  title: 'KSignal',
+  description: 'ASP.NET Core SignalR for Kotlin Multiplatform',
+  themeConfig: {
+    search: { provider: 'local' },
+    nav: [
+      { text: 'Guide', link: '/getting-started' },
+      { text: 'Releases', link: 'https://github.com/Alimmzdev/KSignal/releases' },
+    ],
+    sidebar: [
+      {
+        text: 'Guide',
+        items: [
+          { text: 'Getting Started', link: '/getting-started' },
+          { text: 'Platform Setup', link: '/platform-setup' },
+        ],
+      },
+    ],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/Alimmzdev/KSignal' }],
+    editLink: {
+      pattern: 'https://github.com/Alimmzdev/KSignal/edit/main/docs/:path',
+    },
+  },
+})
