@@ -44,7 +44,7 @@ For a local snapshot, run `./gradlew :ksignal:publishToMavenLocal` with the Andr
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.1.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.2.0-SNAPSHOT")
 }
 ```
 
@@ -94,12 +94,53 @@ suspend fun listen(
 }
 ```
 
+## 0.2.0 development API
+
+These additions require the 0.2.0 snapshot. Existing calls with a list of JSON arguments still work.
+
+```kotlin
+hub.invoke<Unit>("JoinRoom", "general")
+hub.send("Post", "general", 42, true, null)
+hub.send("Update", hubArg(model)) // @Serializable model
+
+// Launch each collector in its own coroutine.
+launch { hub.on<Unit>("Reset").collect { reset() } }
+launch { hub.onPair<String, Int>("Score").collect { (name, score) -> show(name, score) } }
+launch { hub.onArguments("Batch").collect { args -> handle(args) } }
+```
+
+The vararg API accepts strings, numbers, booleans, null, JSON elements, lists and string-keyed maps. A single `List<JsonElement>` is the legacy argument list. Use `hubArg(list)` to pass one array. Typed collectors expect the declared argument count. Use `onArguments` for arbitrary arity.
+
+```kotlin
+val listener = hub.listen(scope, "Batch") { args -> handle(args) }
+hub.off(listener) // remove one registration
+hub.off("Batch")  // remove all listen registrations for this event
+```
+
+Listeners survive reconnects and end when their scope is cancelled or they are removed. Cancel independent Flow collectors through their own jobs.
+
+```kotlin
+val hub = HubConnectionBuilder.create(url)
+    .withHttpClient(client)
+    .withAutomaticReconnect()
+    .onReconnecting { info -> println(info.cause) }
+    .onReconnected { invoke<Unit>("JoinRoom", "general") }
+    .onClosed { info -> println(info.cause) }
+    .build()
+```
+
+Read `hub.connectionId` while connected or collect `hub.connectionIds`. The public ID is null during reconnect and when skipping negotiation. Each new session can have a different ID. The negotiation token stays private.
+
+Lifecycle handlers run in registration order. Reconnecting fires once per outage. Closed fires once for a previously connected session during Disconnecting and receives the last ID, cause and optional server error. Treat server errors as untrusted data. Handlers share the connection worker, so keep them short. Closing handlers share a time budget equal to the server timeout. Exceptions are logged without details and do not retry failed subscriptions. Handle subscription failures in the callback.
+
+When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
+
 ## Behavior and limits
 
 - Standard negotiation uses a bearer token and selects WebSockets with text transfer. Use `.skipNegotiation()` to connect directly to a WebSocket endpoint. Each attempt reads a fresh token for the WebSocket query. Use HTTPS and disable URL logging on the client and server.
 - `send("Notify", args)` returns after sending. `invoke<T>` waits for a matching completion. Catch `CompletionException` for hub errors and `ConnectionException` for connection failures. Wrap calls in `withTimeout` for application deadlines. Calls in flight fail on disconnect and are never replayed.
 - `on<T>` decodes a single event argument in order with no replay. Collectors belong to the calling scope. Messages are limited to 1,048,576 UTF-16 code units. A backlog above 256 queued events closes the connection to avoid unbounded memory use.
-- `state` is a StateFlow of Disconnected, Connecting, Connected and Reconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.
+- `state` is a StateFlow of Disconnected, Connecting, Connected, Reconnecting and Disconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.
 - `withKeepAlive(15000, 30000)` sets the default ping interval and inbound timeout in milliseconds. The server must also send keepalives. The logger is silent unless configured with `withLogger`.
 - JSON protocol v1 supports invocation, completion, ping and close. Streaming, client results, negotiation redirects, MessagePack and alternate transports are outside this preview.
 

@@ -12,11 +12,11 @@ import kotlinx.serialization.json.*
 class HubConnection internal constructor(
     private val connect: suspend () -> Transport,
     private val retry: Backoff? = null,
-    private val callback: suspend HubConnection.() -> Unit = {},
     private val logger: Logger = Logger {},
     private val pingMs: Long = 15000,
     private val timeoutMs: Long = 30000,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val hooks: Lifecycle = Lifecycle(),
 ) {
     private class Owner(val hub: HubConnection) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Owner>
@@ -25,6 +25,10 @@ class HubConnection internal constructor(
     private val lock = Mutex()
     private val status = MutableStateFlow(HubState.Disconnected)
     val state = status.asStateFlow()
+    private val negotiatedId = MutableStateFlow<String?>(null)
+    val connectionId: String? get() = negotiatedId.value
+    val connectionIds = negotiatedId.asStateFlow()
+    private val listeners = MutableStateFlow<Map<Job, String>>(emptyMap())
     private var worker: Job? = null
     private var active: Transport? = null
     private var sequence = 0L
@@ -33,13 +37,47 @@ class HubConnection internal constructor(
 
     @PublishedApi internal val json = Json { ignoreUnknownKeys = true }
 
-    @PublishedApi
-    internal fun payloads(target: String) = events
+    fun onArguments(target: String): Flow<JsonArray> = events
         .filter { it.getValue("target").jsonPrimitive.content.equals(target, ignoreCase = true) }
-        .map { it.getValue("arguments").jsonArray.single() }
+        .map { it.getValue("arguments").jsonArray }
 
-    inline fun <reified T> on(target: String): Flow<T> =
-        payloads(target).map { json.decodeFromJsonElement<T>(it) }
+    inline fun <reified T> on(target: String): Flow<T> = onArguments(target).map {
+        if (T::class == Unit::class && it.isEmpty()) Unit as T
+        else json.decodeFromJsonElement<T>(it.single())
+    }
+
+    inline fun <reified A, reified B> onPair(target: String): Flow<Pair<A, B>> =
+        onArguments(target).map {
+            require(it.size == 2) { "Expected two event arguments" }
+            json.decodeFromJsonElement<A>(it[0]) to json.decodeFromJsonElement<B>(it[1])
+        }
+
+    /** Register immediately. The supplied scope owns the listener across reconnects. */
+    fun listen(scope: CoroutineScope, target: String, handler: suspend (JsonArray) -> Unit): Job {
+        val job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            ensureActive()
+            onArguments(target).collect(handler)
+        }
+        listeners.update { it + (job to target) }
+        job.invokeOnCompletion { listeners.update { entries -> entries - job } }
+        return job
+    }
+
+    fun off(listener: Job) {
+        if (listener in listeners.value) listener.cancel()
+    }
+
+    fun off(target: String) {
+        listeners.value.forEach { (job, name) ->
+            if (name.equals(target, ignoreCase = true)) job.cancel()
+        }
+    }
+
+    suspend fun send(target: String, first: Any?, vararg rest: Any?) =
+        send(target, arguments(first, rest))
+
+    suspend inline fun <reified T> invoke(target: String, first: Any?, vararg rest: Any?): T =
+        invoke<T>(target, arguments(first, rest))
 
     suspend inline fun <reified T> invoke(target: String, args: List<JsonElement> = emptyList()): T {
         val value = call(target, args)
@@ -107,16 +145,44 @@ class HubConnection internal constructor(
     suspend fun stop() {
         val insideWorker = currentCoroutineContext()[Owner]?.hub === this
         withContext(NonCancellable) {
-            val job = lock.withLock { worker } ?: return@withContext
-            job.cancel()
+            val job = lock.withLock {
+                val current = worker?.takeUnless { it.isCompleted } ?: return@withContext
+                status.value = HubState.Disconnecting
+                current.cancel()
+                current
+            }
             if (!insideWorker) job.join()
         }
     }
 
     private suspend fun runConnection(ready: CompletableDeferred<Unit>) {
+        var lastId: String? = null
+        var cause = DisconnectInfo(DisconnectCause.Stopped, null)
+        try {
+            runAttempts(ready) {
+                cause = it
+                lastId = it.connectionId
+            }
+        } finally {
+            if (ready.isCompleted) {
+                val end = if (currentCoroutineContext().isActive) cause
+                    else DisconnectInfo(DisconnectCause.Stopped, lastId)
+                status.value = HubState.Disconnecting
+                withContext(NonCancellable) {
+                    withTimeoutOrNull(timeoutMs) {
+                        hooks.closed.notifyEach(logger) { it(this@HubConnection, end) }
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun runAttempts(ready: CompletableDeferred<Unit>, report: (DisconnectInfo) -> Unit) {
         var attempt = 0
+        var lastId: String? = null
         while (currentCoroutineContext().isActive) {
             var transport: Transport? = null
+            val failure: DisconnectInfo
             try {
                 val frames = Framer()
                 val (socket, messages) = withTimeout(timeoutMs) {
@@ -130,26 +196,42 @@ class HubConnection internal constructor(
                     opened to batch.drop(1)
                 }
                 lock.withLock {
+                    currentCoroutineContext().ensureActive()
                     active = socket
+                    lastId = socket.connectionId
+                    negotiatedId.value = lastId
+                    report(DisconnectInfo(DisconnectCause.Stopped, lastId))
                     status.value = HubState.Connected
                 }
                 attempt = 0
                 val resumed = !ready.complete(Unit)
                 listen(socket, frames, messages, resumed)
+                return
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
+                failure = when (e) {
+                    is HubClose -> DisconnectInfo(DisconnectCause.ServerClose, lastId, e.reason)
+                    is TimeoutCancellationException -> DisconnectInfo(DisconnectCause.Timeout, lastId)
+                    else -> DisconnectInfo(DisconnectCause.ConnectionLost, lastId)
+                }
+                report(failure)
                 if (!ready.isCompleted || retry == null || (e is HubClose && !e.retry)) return
             } finally {
                 withContext(NonCancellable) {
                     lock.withLock {
                         active = null
+                        negotiatedId.value = null
                         pending.values.forEach { it.completeExceptionally(ConnectionException()) }
                         pending.clear()
                     }
                     transport?.shutdown()
                 }
             }
-            status.value = HubState.Reconnecting
+            lock.withLock {
+                currentCoroutineContext().ensureActive()
+                status.value = HubState.Reconnecting
+            }
+            if (attempt == 0) hooks.reconnecting.notifyEach(logger) { it(this, failure) }
             runCatching { logger.log("Reconnecting") }
             delay(requireNotNull(retry).delayMs(attempt++))
         }
@@ -167,7 +249,9 @@ class HubConnection internal constructor(
                 write(socket, PING)
             }
         }
-        if (resumed) launch { callback(this@HubConnection) }
+        if (resumed) launch {
+            hooks.reconnected.notifyEach(logger) { it(this@HubConnection) }
+        }
         var batch = initial
         while (isActive) {
             for (message in batch) {
@@ -182,7 +266,10 @@ class HubConnection internal constructor(
                         else reply.complete(obj["result"] ?: JsonNull)
                     }
                     6 -> Unit
-                    7 -> throw HubClose(obj["allowReconnect"]?.jsonPrimitive?.booleanOrNull == true)
+                    7 -> throw HubClose(
+                        obj["allowReconnect"]?.jsonPrimitive?.booleanOrNull == true,
+                        obj["error"]?.jsonPrimitive?.contentOrNull
+                    )
                 }
             }
             batch = withTimeout(timeoutMs) {
