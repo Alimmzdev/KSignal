@@ -5,21 +5,22 @@ import io.ktor.client.plugins.websocket.WebSockets
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 data class ChatMessage(val sender: String, val text: String)
 
 fun main() = runBlocking<Unit> {
     val url = requireNotNull(System.getenv("HUB_URL"))
-    val args = listOf(JsonPrimitive(System.getenv("CHAT_ROOM") ?: "general"))
+    val room = System.getenv("CHAT_ROOM") ?: "general"
     val client = HttpClient(CIO) { install(WebSockets) }
     val hub = HubConnectionBuilder.create(url)
         .withHttpClient(client)
         .skipNegotiation(System.getenv("SKIP_NEGOTIATION") == "true")
         .withAccessTokenFactory { System.getenv("HUB_TOKEN") }
         .withAutomaticReconnect()
-        .onReconnected { invoke<Unit>("JoinRoom", args) }
+        .onReconnecting { println("Reconnecting after ${it.cause}") }
+        .onClosed { println("Closed: ${it.cause}") }
+        .onReconnected { invoke<Unit>("JoinRoom", room) }
         .build()
     val collector = launch(start = CoroutineStart.UNDISPATCHED) {
         hub.on<ChatMessage>("MessageReceived").collect {
@@ -28,7 +29,7 @@ fun main() = runBlocking<Unit> {
     }
     try {
         hub.start()
-        hub.invoke<Unit>("JoinRoom", args)
+        hub.invoke<Unit>("JoinRoom", room)
         println("Joined room")
         hub.state.first { it == HubState.Disconnected }
     } finally {

@@ -46,7 +46,7 @@ class Backoff(
     }
 }
 
-enum class HubState { Disconnected, Connecting, Connected, Reconnecting }
+enum class HubState { Disconnected, Connecting, Connected, Reconnecting, Disconnecting }
 
 fun interface Logger {
     fun log(message: String)
@@ -54,4 +54,4 @@ fun interface Logger {
 
 class CompletionException(val serverError: String) : Exception("Hub invocation failed")
 class ConnectionException : Exception("SignalR connection failed or closed")
-internal class HubClose(val retry: Boolean) : Exception()
+internal class HubClose(val retry: Boolean, val reason: String?) : Exception()

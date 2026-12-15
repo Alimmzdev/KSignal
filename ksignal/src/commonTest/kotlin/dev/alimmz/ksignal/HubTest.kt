@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.test.*
 import kotlinx.serialization.json.*
 
-private class Fake(handshake: String = "{}") : Transport {
+private class Fake(handshake: String = "{}", override val connectionId: String? = null) : Transport {
     val inbound = Channel<String>(Channel.UNLIMITED)
     val sent = mutableListOf<String>()
     var closed = false
@@ -70,7 +70,7 @@ class HubTest {
         var subscribed = false
         val hub = HubConnection(
             { sockets.removeFirst() }, Backoff(10, 10, 0.0),
-            { invoke<Unit>("JoinRoom", listOf(JsonPrimitive("general"))); subscribed = true },
+            hooks = Lifecycle().apply { reconnected.add { invoke<Unit>("JoinRoom", "general"); subscribed = true } },
             dispatcher = StandardTestDispatcher(testScheduler)
         )
         hub.start()
@@ -98,7 +98,7 @@ class HubTest {
         val sockets = listOf(Fake(), Fake())
         var index = 0
         val hub = HubConnection(
-            { sockets[index++] }, Backoff(1, 1), { stop() },
+            { sockets[index++] }, Backoff(1, 1), hooks = Lifecycle().apply { reconnected.add { stop() } },
             dispatcher = StandardTestDispatcher(testScheduler)
         )
         hub.start()
@@ -106,5 +106,120 @@ class HubTest {
         advanceTimeBy(10)
         assertEquals(HubState.Disconnected, hub.state.value)
         assertTrue(sockets.all { it.closed })
+    }
+
+    @Test fun mixedArgumentsAndLegacyList() = runTest {
+        val socket = Fake()
+        val hub = HubConnection({ socket }, dispatcher = StandardTestDispatcher(testScheduler))
+        hub.start()
+        try {
+            assertNull(hub.connectionId)
+            hub.send("Post", "text", 1, true, null, hubArg(listOf(2, 3)), mapOf("a" to 4))
+            fun sentArgs() = Json.parseToJsonElement(socket.sent.last().dropLast(1)).jsonObject["arguments"]
+            assertEquals(Json.parseToJsonElement("""["text",1,true,null,[2,3],{"a":4}]"""), sentArgs())
+            hub.send("Post", listOf(JsonPrimitive(5)))
+            assertEquals(Json.parseToJsonElement("[5]"), sentArgs())
+            assertFailsWith<IllegalArgumentException> { hub.send("Post", Any()) }
+        } finally {
+            hub.stop()
+        }
+    }
+
+    @Test fun emptyAndMultipleArguments() = runTest {
+        val socket = Fake()
+        val hub = HubConnection({ socket }, dispatcher = StandardTestDispatcher(testScheduler))
+        hub.start()
+        try {
+            val empty = async(start = CoroutineStart.UNDISPATCHED) { hub.on<Unit>("Reset").first() }
+            val pair = async(start = CoroutineStart.UNDISPATCHED) { hub.onPair<String, Int>("Row").first() }
+            val raw = async(start = CoroutineStart.UNDISPATCHED) { hub.onArguments("Data").first() }
+            socket.receive("""{"type":1,"target":"reset","arguments":[]}""")
+            socket.receive("""{"type":1,"target":"ROW","arguments":["ok",2]}""")
+            socket.receive("""{"type":1,"target":"Data","arguments":[null,false,1]}""")
+            assertEquals(Unit, empty.await())
+            assertEquals("ok" to 2, pair.await())
+            assertEquals("[null,false,1]", raw.await().toString())
+        } finally {
+            hub.stop()
+        }
+    }
+
+    @Test fun listenerRemovalIsScoped() = runTest {
+        val socket = Fake()
+        val hub = HubConnection({ socket }, dispatcher = StandardTestDispatcher(testScheduler))
+        val seen = mutableListOf<Int>()
+        val one = hub.listen(backgroundScope, "Event") { seen.add(1) }
+        val two = hub.listen(backgroundScope, "event") { seen.add(2) }
+        val other = hub.listen(backgroundScope, "Other") { seen.add(3) }
+        hub.start()
+        hub.off(one)
+        socket.receive("""{"type":1,"target":"Event","arguments":[]}""")
+        runCurrent()
+        assertEquals(listOf(2), seen)
+        hub.off("EVENT")
+        assertTrue(two.isCancelled)
+        assertTrue(other.isActive)
+        hub.stop()
+    }
+
+    @Test fun lifecycleAndConnectionIds() = runTest {
+        val first = Fake(connectionId = "A")
+        val next = Fake(connectionId = "B")
+        val sockets = ArrayDeque(listOf(first, next))
+        val seen = mutableListOf<String>()
+        val hooks = Lifecycle().apply {
+            reconnecting.add { seen.add("lost ${it.connectionId} ${it.serverError}") }
+            reconnected.add { error("one bad handler") }
+            reconnected.add { seen.add("joined $connectionId") }
+            closed.add { seen.add("${it.cause} ${it.connectionId} ${state.value}") }
+        }
+        val hub = HubConnection({ sockets.removeFirst() }, Backoff(10, 10, 0.0),
+            dispatcher = StandardTestDispatcher(testScheduler), hooks = hooks)
+        hub.start()
+        assertEquals("A", hub.connectionId)
+        first.receive("""{"type":7,"error":"restart","allowReconnect":true}""")
+        runCurrent()
+        assertNull(hub.connectionId)
+        advanceTimeBy(11)
+        assertEquals("B", hub.connectionIds.value)
+        hub.stop()
+        hub.stop()
+        assertNull(hub.connectionId)
+        assertEquals(listOf("lost A restart", "joined B", "Stopped B Disconnecting"), seen)
+    }
+
+    @Test fun terminalCloseReportsReasonAndAllowsRestart() = runTest {
+        val sockets = ArrayDeque(listOf(Fake(connectionId = "one"), Fake(connectionId = "two")))
+        val first = sockets.first()
+        val ends = mutableListOf<DisconnectInfo>()
+        val hub = HubConnection({ sockets.removeFirst() },
+            dispatcher = StandardTestDispatcher(testScheduler),
+            hooks = Lifecycle().apply { closed.add { ends.add(it) } })
+        hub.start()
+        first.receive("""{"type":7,"error":"maintenance"}""")
+        runCurrent()
+        assertEquals(DisconnectInfo(DisconnectCause.ServerClose, "one", "maintenance"), ends.single())
+        assertEquals(HubState.Disconnected, hub.state.value)
+        hub.start()
+        assertEquals("two", hub.connectionId)
+        hub.stop()
+        assertEquals(DisconnectInfo(DisconnectCause.Stopped, "two"), ends.last())
+    }
+
+    @Test fun timeoutDuringReconnectDoesNotRepeatNotification() = runTest {
+        val initial = Fake()
+        var calls = 0
+        val losses = mutableListOf<DisconnectInfo>()
+        val hub = HubConnection(
+            { if (calls++ == 0) initial else error("unavailable") },
+            Backoff(10, 10, 0.0), dispatcher = StandardTestDispatcher(testScheduler),
+            hooks = Lifecycle().apply { reconnecting.add { losses.add(it) } }
+        )
+        hub.start()
+        advanceTimeBy(30035)
+        assertEquals(4, calls)
+        assertEquals(DisconnectCause.Timeout, losses.single().cause)
+        hub.stop()
+        assertEquals(HubState.Disconnected, hub.state.value)
     }
 }

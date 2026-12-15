@@ -10,6 +10,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.*
 
 internal interface Transport {
+    val connectionId: String? get() = null
     suspend fun send(text: String)
     suspend fun read(): String
     fun shutdown()
@@ -17,6 +18,7 @@ internal interface Transport {
 
 internal suspend fun openSocket(client: HttpClient, url: String, skip: Boolean, token: String?): Transport {
     val endpoint = URLBuilder(url)
+    var publicId: String? = null
     require(endpoint.protocol == URLProtocol.HTTP || endpoint.protocol == URLProtocol.HTTPS)
     if (!skip) {
         val negotiation = URLBuilder(endpoint.build()).apply {
@@ -33,12 +35,14 @@ internal suspend fun openSocket(client: HttpClient, url: String, skip: Boolean, 
             it.jsonObject["transport"]?.jsonPrimitive?.content == "WebSockets" &&
                 JsonPrimitive("Text") in it.jsonObject.getValue("transferFormats").jsonArray
         })
+        publicId = body["connectionId"]?.jsonPrimitive?.contentOrNull
         endpoint.parameters["id"] = (body["connectionToken"] ?: body.getValue("connectionId")).jsonPrimitive.content
     }
     endpoint.protocol = if (endpoint.protocol == URLProtocol.HTTPS) URLProtocol.WSS else URLProtocol.WS
     if (token != null) endpoint.parameters["access_token"] = token
     val socket = client.webSocketSession { url(endpoint.build()) }
     return object : Transport {
+        override val connectionId = publicId
         override suspend fun send(text: String) = socket.send(Frame.Text(text))
         override suspend fun read(): String = (socket.incoming.receive() as Frame.Text).readText()
         override fun shutdown() = socket.cancel()
