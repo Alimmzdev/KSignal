@@ -34,6 +34,7 @@ class HubConnection internal constructor(
     private var active: Transport? = null
     private var sequence = 0L
     private val pending = mutableMapOf<String, CompletableDeferred<JsonElement>>()
+    private val streams = mutableMapOf<String, Channel<JsonElement>>()
     private val events = MutableSharedFlow<JsonObject>()
 
     @PublishedApi internal val json = Json { ignoreUnknownKeys = true }
@@ -71,6 +72,44 @@ class HubConnection internal constructor(
     fun off(target: String) {
         listeners.value.forEach { (job, name) ->
             if (name.equals(target, ignoreCase = true)) job.cancel()
+        }
+    }
+
+    /** Each collection starts a separate server stream on the current connection. */
+    inline fun <reified T> stream(target: String, args: List<JsonElement> = emptyList()): Flow<T> =
+        streamItems(target, args).map { json.decodeFromJsonElement<T>(it) }
+
+    inline fun <reified T> stream(target: String, first: Any?, vararg rest: Any?): Flow<T> =
+        stream<T>(target, arguments(first, rest))
+
+    @PublishedApi
+    internal fun streamItems(target: String, args: List<JsonElement>): Flow<JsonElement> = flow {
+        val items = Channel<JsonElement>(256)
+        val (socket, id) = lock.withLock {
+            val current = active ?: throw ConnectionException()
+            val key = (++sequence).toString()
+            streams[key] = items
+            current to key
+        }
+        try {
+            write(socket, invocation(target, args, id, streaming = true))
+            for (item in items) emit(item)
+        } finally {
+            withContext(NonCancellable) {
+                // Completion and disconnect already remove their registrations.
+                val unfinished = lock.withLock { streams.remove(id) != null }
+                items.cancel()
+                if (unfinished) cancelStream(socket, id)
+            }
+        }
+    }
+
+    private suspend fun cancelStream(socket: Transport, id: String) {
+        // Best effort. Preserve the collector's original exception or cancellation.
+        try {
+            withTimeoutOrNull(minOf(timeoutMs, 1000L)) { write(socket, cancelInvocation(id)) }
+        } catch (_: ConnectionException) {
+            diagnostics.record(LogLevel.Warning, "Stream cancellation failed")
         }
     }
 
@@ -255,6 +294,8 @@ class HubConnection internal constructor(
                         negotiatedId.value = null
                         pending.values.forEach { it.completeExceptionally(pendingError) }
                         pending.clear()
+                        streams.values.forEach { it.close(pendingError) }
+                        streams.clear()
                     }
                     transport?.shutdown()
                 }
@@ -291,12 +332,24 @@ class HubConnection internal constructor(
                 val obj = json.parseToJsonElement(message).jsonObject
                 when (obj.getValue("type").jsonPrimitive.int) {
                     1 -> check(queue.trySend(obj).isSuccess)
+                    2 -> {
+                        val id = obj.getValue("invocationId").jsonPrimitive.content
+                        val items = lock.withLock { streams[id] } ?: continue
+                        if (items.trySend(obj.getValue("item")).isFailure) {
+                            // A slow stream must never block unrelated completions or pings.
+                            if (lock.withLock { streams.remove(id) != null }) {
+                                items.close(StreamBufferOverflowException())
+                                launch { cancelStream(socket, id) }
+                            }
+                        }
+                    }
                     3 -> {
                         val id = obj.getValue("invocationId").jsonPrimitive.content
-                        val reply = lock.withLock { pending.remove(id) } ?: continue
-                        val error = obj["error"]?.jsonPrimitive?.contentOrNull
-                        if (error != null) reply.completeExceptionally(CompletionException(error))
-                        else reply.complete(obj["result"] ?: JsonNull)
+                        val error = obj["error"]?.jsonPrimitive?.contentOrNull?.let(::CompletionException)
+                        val (reply, stream) = lock.withLock { pending.remove(id) to streams.remove(id) }
+                        stream?.close(error)
+                        if (error != null) reply?.completeExceptionally(error)
+                        else reply?.complete(obj["result"] ?: JsonNull)
                     }
                     6 -> Unit
                     7 -> throw HubClose(

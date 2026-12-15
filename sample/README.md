@@ -17,6 +17,17 @@ app.Run();
 
 public class ChatHub : Hub
 {
+    public async IAsyncEnumerable<int> Counter(
+        int count,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await Task.Delay(100, cancellationToken);
+            yield return i;
+        }
+    }
+
     public string Echo(string text) => text;
 
     public async Task JoinRoom(string room)
@@ -43,6 +54,7 @@ Expect `Server: Welcome to general!` and `Joined room` in either order. Restart 
 | Environment variable | Purpose |
 | --- | --- |
 | `HUB_URL` | Required HTTP or HTTPS hub URL |
+| `STREAM_DEMO` | Set to `true` to collect the first three Counter items and cancel the stream |
 | `CHAT_ROOM` | Room name, defaults to `general` |
 | `SKIP_NEGOTIATION` | Set to `true` for direct WebSockets |
 | `HUB_TOKEN` | Optional bearer token for a secured hub |
