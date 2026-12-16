@@ -2,6 +2,8 @@
 
 Add KSignal to a Kotlin Multiplatform project, supply a Ktor WebSocket engine for your target, and call a method on an ASP.NET Core SignalR hub.
 
+This quickstart uses **0.2.0** from Maven Central. For older versions and newer source builds, check [Versions & upgrades](./versions).
+
 ## Install KSignal
 
 Add `mavenCentral()` to your project's dependency repositories. Then add KSignal to the shared module's `build.gradle.kts`.
@@ -44,9 +46,9 @@ The hub needs a method named `Echo` that accepts a string and returns a string. 
 
 The application owns the injected `HttpClient`. Reuse it and close it when all connections using it have stopped.
 
-## Authentication and diagnostics in 0.3.0
+## Authentication and diagnostics in 0.3.0 {#authentication}
 
-These APIs are available in the development snapshot. Configure bearer tokens with
+These APIs require a [local build of 0.3.0 or later](./versions#build-a-snapshot-locally). Configure bearer tokens with
 `withAccessTokenFactory { ... }`. The factory runs for every connection attempt.
 For a native client whose server expects an Authorization header, use
 `withWebSocketAuthentication(WebSocketAuthentication.BearerHeader)`. Keep the

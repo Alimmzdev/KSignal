@@ -2,11 +2,19 @@
 
 A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub client across Android, iOS, JVM and WasmJS browser applications. KSignal uses Ktor WebSockets, coroutines and kotlinx.serialization.
 
-[**v0.1.0**](https://github.com/Alimmzdev/KSignal/releases/tag/v0.1.0) · Apache-2.0 · `dev.alimmz:ksignal:0.1.0`
+[Documentation](https://ksignal.alimmz.dev) · [Maven Central 0.2.0](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.2.0) · [Apache-2.0](LICENSE)
 
-Check [Maven Central](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.1.0) for availability. You can also build a local snapshot from source.
+## Choose a version
 
-The documentation includes a [quickstart](docs/getting-started.md) and [setup for each platform](docs/platform-setup.md).
+| Version | Availability | Added in this version |
+| --- | --- | --- |
+| 0.5.0 | Local snapshot | `upload<Item, Result>` sends a Flow to the hub and awaits its result |
+| 0.4.0 | Local snapshot | `stream<T>` receives server items and supports early cancellation |
+| 0.3.0 | [Source tag](https://github.com/Alimmzdev/KSignal/tree/v0.3.0) | Custom headers, bearer mode, diagnostics and typed connection failures |
+| 0.2.0 | Maven Central | Kotlin arguments, multi-argument events, listener removal and lifecycle callbacks |
+| 0.1.0 | Maven Central | WebSocket connections, hub calls, events, keepalive and reconnect |
+
+See the [version guide](docs/versions.md) for exact source revisions, local builds, examples and upgrade notes. Start with the [quickstart](docs/getting-started.md) and [platform setup](docs/platform-setup.md).
 
 ## Connect from commonMain
 
@@ -34,15 +42,15 @@ For a long-lived connection, start once and stop when the owning scope ends. The
 
 ## Add to a KMP app
 
-With `mavenCentral()` configured, use the following dependency once the release is available.
+With `mavenCentral()` configured, add the latest published version to your shared module.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.1.0")
+    implementation("dev.alimmz:ksignal:0.2.0")
 }
 ```
 
-For a local snapshot, run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.5.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
@@ -96,6 +104,10 @@ suspend fun listen(
 }
 ```
 
+## Authentication and diagnostics (since 0.3.0)
+
+Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
+
 ## Client uploads (0.5.0 snapshot)
 
 Send a Flow to a hub method and await its typed result.
@@ -116,7 +128,7 @@ hub.stream<Int>("Counter", 100).take(3).collect { println(it) }
 
 See [Server Streaming](docs/streaming.md) for the ASP.NET Core method, cancellation and buffer limits.
 
-## Arguments and events
+## Arguments and events (since 0.2.0)
 
 Existing calls with a list of JSON arguments still work.
 
@@ -159,7 +171,7 @@ When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 
 ## Behavior and limits
 
-- Standard negotiation uses a bearer token and selects WebSockets with text transfer. Use `.skipNegotiation()` to connect directly to a WebSocket endpoint. Each attempt reads a fresh token for the WebSocket query. Use HTTPS and disable URL logging on the client and server.
+- Standard negotiation uses a bearer token and selects WebSockets with text transfer. Use `.skipNegotiation()` to connect directly to a WebSocket endpoint. Each attempt reads a fresh token. WebSockets use query authentication by default. Use HTTPS and disable URL logging on the client and server.
 - `send("Notify", args)` returns after sending. `invoke<T>` waits for a matching completion. Catch `CompletionException` for hub errors and `ConnectionException` for connection failures. Wrap calls in `withTimeout` for application deadlines. Calls in flight fail on disconnect and are never replayed.
 - `on<T>` decodes a single event argument in order with no replay. Collectors belong to the calling scope. Messages are limited to 1,048,576 UTF-16 code units. A backlog above 256 queued events closes the connection to avoid unbounded memory use.
 - `state` is a StateFlow of Disconnected, Connecting, Connected, Reconnecting and Disconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.

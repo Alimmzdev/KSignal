@@ -2,6 +2,8 @@
 
 This example connects to a SignalR hub, joins a room and prints incoming messages. The server below also implements the Echo method used in the library quickstart.
 
+The sample builds against the library in this checkout. The chat example uses 0.2.0 APIs. `STREAM_DEMO` requires 0.4.0 and `UPLOAD_DEMO` requires 0.5.0. See [Versions](../docs/versions.md) for source revisions.
+
 ## Start a local hub
 
 With the .NET SDK installed, run `dotnet new web -o ChatServer` outside the repository. Replace `ChatServer/Program.cs` with the following code.

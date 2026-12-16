@@ -1,6 +1,6 @@
 # Streaming
 
-Available in the **0.5.0 development snapshot**. Build from source using the [local snapshot instructions](https://github.com/Alimmzdev/KSignal#add-to-a-kmp-app). The Maven Central dependency in Getting Started predates this API.
+Server streams require **0.4.0 or later**. [Client uploads](#client-to-server-uploads) require **0.5.0 or later**. Follow the [local build guide](./versions#build-a-snapshot-locally) to choose a source revision.
 
 Use `stream<T>` when a hub method produces multiple results for a single call. For broadcasts sent to an event name, use `on<T>`.
 

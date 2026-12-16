@@ -7,6 +7,7 @@ export default defineConfig({
     search: { provider: 'local' },
     nav: [
       { text: 'Guide', link: '/getting-started' },
+      { text: 'Versions', link: '/versions' },
       { text: 'Releases', link: 'https://github.com/Alimmzdev/KSignal/releases' },
     ],
     sidebar: [
@@ -15,6 +16,7 @@ export default defineConfig({
         items: [
           { text: 'Getting Started', link: '/getting-started' },
           { text: 'Platform Setup', link: '/platform-setup' },
+          { text: 'Versions & upgrades', link: '/versions' },
           { text: 'Streaming', link: '/streaming' },
         ],
       },
