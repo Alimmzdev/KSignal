@@ -39,9 +39,9 @@ mavenPublishing {
     }
 
     pom {
-        name.set("KSignal")
+        name.set("SignalR Klient")
         description.set("Kotlin Multiplatform client for ASP.NET Core SignalR using Ktor and coroutines.")
-        url.set("https://github.com/Alimmzdev/KSignal")
+        url.set("https://github.com/Alimmzdev/SignalR-Klient")
         licenses {
             license {
                 name.set("Apache License, Version 2.0")
@@ -56,9 +56,9 @@ mavenPublishing {
             }
         }
         scm {
-            url.set("https://github.com/Alimmzdev/KSignal")
-            connection.set("scm:git:https://github.com/Alimmzdev/KSignal.git")
-            developerConnection.set("scm:git:ssh://git@github.com/Alimmzdev/KSignal.git")
+            url.set("https://github.com/Alimmzdev/SignalR-Klient")
+            connection.set("scm:git:https://github.com/Alimmzdev/SignalR-Klient.git")
+            developerConnection.set("scm:git:ssh://git@github.com/Alimmzdev/SignalR-Klient.git")
         }
     }
 }

@@ -1,6 +1,8 @@
-# KSignal
+# SignalR Klient
 
-A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub client across Android, iOS, JVM and WasmJS browser applications. KSignal uses Ktor, coroutines and kotlinx.serialization.
+Formerly KSignal. The Maven artifact remains `dev.alimmz:ksignal` and Kotlin imports stay under `dev.alimmz.ksignal`.
+
+A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub client across Android, iOS, JVM and WasmJS browser applications. SignalR Klient uses Ktor, coroutines and kotlinx.serialization.
 
 [Documentation](https://ksignal.alimmz.dev) · [Maven Central 0.2.0](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.2.0) · [Apache-2.0](LICENSE)
 
@@ -13,7 +15,7 @@ A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub 
 | 0.6.0 | Local snapshot | [Long Polling and negotiation redirects](docs/transports.md) |
 | 0.5.0 | Local snapshot | `upload<Item, Result>` sends a Flow to the hub and awaits its result |
 | 0.4.0 | Local snapshot | `stream<T>` receives server items and supports early cancellation |
-| 0.3.0 | [Source tag](https://github.com/Alimmzdev/KSignal/tree/v0.3.0) | Custom headers, bearer mode, diagnostics and typed connection failures |
+| 0.3.0 | [Source tag](https://github.com/Alimmzdev/SignalR-Klient/tree/v0.3.0) | Custom headers, bearer mode, diagnostics and typed connection failures |
 | 0.2.0 | Maven Central | Kotlin arguments, multi-argument events, listener removal and lifecycle callbacks |
 | 0.1.0 | Maven Central | WebSocket connections, hub calls, events, keepalive and reconnect |
 
@@ -113,7 +115,7 @@ Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each reques
 
 ## Automatic transport fallback (0.8.0 snapshot)
 
-If a proxy blocks WebSocket upgrades, let KSignal try SSE and then Long Polling. Only transports advertised by the hub with text support are eligible.
+If a proxy blocks WebSocket upgrades, let SignalR Klient try SSE and then Long Polling. Only transports advertised by the hub with text support are eligible.
 
 ```kotlin
 val hub = HubConnectionBuilder.create(url)
@@ -140,7 +142,7 @@ val hub = HubConnectionBuilder.create(url)
     .build()
 ```
 
-Keep negotiation enabled. KSignal receives events on one open GET and sends messages through ordered POST requests. The JVM sample supports `SSE=true`.
+Keep negotiation enabled. SignalR Klient receives events on one open GET and sends messages through ordered POST requests. The JVM sample supports `SSE=true`.
 
 ## Long Polling and redirects (since 0.6.0)
 

@@ -1,7 +1,7 @@
 ---
 layout: home
 hero:
-  name: KSignal
+  name: SignalR Klient
   text: SignalR for Kotlin Multiplatform
   tagline: Connect shared Kotlin code to an ASP.NET Core SignalR hub on Android, iOS, JVM, and WasmJS.
   actions:

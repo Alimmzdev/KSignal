@@ -1,25 +1,25 @@
-# KSignal versions
+# SignalR Klient versions
 
 Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.org/maven2/dev/alimmz/ksignal/maven-metadata.xml). Choose a local build below if you need newer APIs. Each version includes the features of the preceding versions.
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
-| [0.8.0](#v080) | Automatic transport fallback | `0.8.0-SNAPSHOT` | [f546144](https://github.com/Alimmzdev/KSignal/tree/f54614491c59b13e212a7aa6dfbf91e0b968b63e) |
-| [0.7.0](#v070) | Server-Sent Events | `0.7.0-SNAPSHOT` | [0eab23b](https://github.com/Alimmzdev/KSignal/tree/0eab23bf26130f11050030e3be572303c8226890) |
-| [0.6.0](#v060) | Long Polling and negotiation redirects | `0.6.0-SNAPSHOT` | [7a6d169](https://github.com/Alimmzdev/KSignal/tree/7a6d16999111b7d4f5d2d54457450501e6c0458f) |
-| [0.5.0](#v050) | Upload a Flow and receive a result | `0.5.0-SNAPSHOT` | [5daea29](https://github.com/Alimmzdev/KSignal/tree/5daea2920347a05bd7e2ea8e509be345208042fb) |
-| [0.4.0](#v040) | Collect a server stream | `0.4.0-SNAPSHOT` | [04f1106](https://github.com/Alimmzdev/KSignal/tree/04f110682a4e4852ef14ce735803600b8753944d) |
-| [0.3.0](#v030) | Configure headers and diagnose failures | `0.3.0-SNAPSHOT` | [v0.3.0](https://github.com/Alimmzdev/KSignal/tree/v0.3.0) |
-| [0.2.0](#v020) | Pass Kotlin arguments and manage listeners | `0.2.0` | [v0.2.0](https://github.com/Alimmzdev/KSignal/tree/v0.2.0) |
-| [0.1.0](#v010) | Connect and call a hub | `0.1.0` | [v0.1.0](https://github.com/Alimmzdev/KSignal/tree/v0.1.0) |
+| [0.8.0](#v080) | Automatic transport fallback | `0.8.0-SNAPSHOT` | [f546144](https://github.com/Alimmzdev/SignalR-Klient/tree/f54614491c59b13e212a7aa6dfbf91e0b968b63e) |
+| [0.7.0](#v070) | Server-Sent Events | `0.7.0-SNAPSHOT` | [0eab23b](https://github.com/Alimmzdev/SignalR-Klient/tree/0eab23bf26130f11050030e3be572303c8226890) |
+| [0.6.0](#v060) | Long Polling and negotiation redirects | `0.6.0-SNAPSHOT` | [7a6d169](https://github.com/Alimmzdev/SignalR-Klient/tree/7a6d16999111b7d4f5d2d54457450501e6c0458f) |
+| [0.5.0](#v050) | Upload a Flow and receive a result | `0.5.0-SNAPSHOT` | [5daea29](https://github.com/Alimmzdev/SignalR-Klient/tree/5daea2920347a05bd7e2ea8e509be345208042fb) |
+| [0.4.0](#v040) | Collect a server stream | `0.4.0-SNAPSHOT` | [04f1106](https://github.com/Alimmzdev/SignalR-Klient/tree/04f110682a4e4852ef14ce735803600b8753944d) |
+| [0.3.0](#v030) | Configure headers and diagnose failures | `0.3.0-SNAPSHOT` | [v0.3.0](https://github.com/Alimmzdev/SignalR-Klient/tree/v0.3.0) |
+| [0.2.0](#v020) | Pass Kotlin arguments and manage listeners | `0.2.0` | [v0.2.0](https://github.com/Alimmzdev/SignalR-Klient/tree/v0.2.0) |
+| [0.1.0](#v010) | Connect and call a hub | `0.1.0` | [v0.1.0](https://github.com/Alimmzdev/SignalR-Klient/tree/v0.1.0) |
 
 ## Build a snapshot locally
 
 Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try automatic fallback, run the following commands.
 
 ```sh
-git clone https://github.com/Alimmzdev/KSignal.git
-cd KSignal
+git clone https://github.com/Alimmzdev/SignalR-Klient.git
+cd SignalR-Klient
 git switch --detach f54614491c59b13e212a7aa6dfbf91e0b968b63e
 ./gradlew :ksignal:publishToMavenLocal
 ```

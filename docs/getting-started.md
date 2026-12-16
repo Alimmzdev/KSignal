@@ -1,12 +1,12 @@
 # Getting Started
 
-Add KSignal to a Kotlin Multiplatform project, supply a Ktor WebSocket engine for your target, and call a method on an ASP.NET Core SignalR hub.
+Add SignalR Klient to a Kotlin Multiplatform project, supply a Ktor WebSocket engine for your target, and call a method on an ASP.NET Core SignalR hub.
 
 This quickstart uses **0.2.0** from Maven Central. For older versions and newer source builds, check [Versions & upgrades](./versions).
 
-## Install KSignal
+## Install SignalR Klient
 
-Add `mavenCentral()` to your project's dependency repositories. Then add KSignal to the shared module's `build.gradle.kts`.
+Add `mavenCentral()` to your project's dependency repositories. Then add SignalR Klient to the shared module's `build.gradle.kts`.
 
 ```kotlin
 kotlin {
@@ -42,7 +42,7 @@ suspend fun echo(http: HttpClient, hubUrl: String, message: String): String {
 }
 ```
 
-The hub needs a method named `Echo` that accepts a string and returns a string. If you need a server to try it with, the [chat sample](https://github.com/Alimmzdev/KSignal/tree/main/sample) includes an ASP.NET Core hub and a JVM client.
+The hub needs a method named `Echo` that accepts a string and returns a string. If you need a server to try it with, the [chat sample](https://github.com/Alimmzdev/SignalR-Klient/tree/main/sample) includes an ASP.NET Core hub and a JVM client.
 
 The application owns the injected `HttpClient`. Reuse it and close it when all connections using it have stopped.
 

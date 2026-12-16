@@ -1,6 +1,6 @@
 # Platform Setup
 
-Use KSignal from `commonMain` and supply a Ktor engine in each platform source set your app targets. The examples use Ktor 3.3.1, the version used by KSignal 0.2.0.
+Use SignalR Klient from `commonMain` and supply a Ktor engine in each platform source set your app targets. The examples use Ktor 3.3.1, the version used by SignalR Klient 0.2.0.
 
 ## Add the engine
 
