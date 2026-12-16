@@ -68,6 +68,7 @@ Expect `Server: Welcome to general!` and `Joined room` in either order. Restart 
 | Environment variable | Purpose |
 | --- | --- |
 | `HUB_URL` | Required HTTP or HTTPS hub URL |
+| `MESSAGE_PACK` | Set to `true` after [enabling MessagePack on the server](../docs/messagepack.md). Works with WebSockets or Long Polling in 0.10.0. |
 | `CLIENT_RESULTS_DEMO` | Set to `true` in 0.9.0 to have the hub call CanJoin on the client and return its reply. Requires ASP.NET Core 7 or later. |
 | `AUTO_FALLBACK` | Set to `true` in 0.8.0 to try WebSockets, SSE and Long Polling. Overrides the fixed transport flags. Leave `SKIP_NEGOTIATION` unset. |
 | `SSE` | Set to `true` in 0.7.0 for Server-Sent Events. Leave `SKIP_NEGOTIATION` unset. SSE takes precedence over `LONG_POLLING`. |

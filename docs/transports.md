@@ -22,7 +22,7 @@ To restrict and reorder the candidates, pass them to the builder in priority ord
 
 Each transport may appear once. The last call to `withTransport` or `withAutomaticTransportFallback` determines the selection mode. Fallback requires negotiation and cannot be combined with `skipNegotiation()`.
 
-SignalR Klient filters the list to transports offering text transfer. After a failed open, a dropped handshake or a timeout during transport startup, SignalR Klient closes the failed attempt, refreshes the token and negotiates a new session before trying the next candidate. The startup timeout applies separately to each attempt. A negotiation failure, explicit hub rejection, or reported HTTP 401 or 403 ends the round.
+SignalR Klient requires text transfer for JSON. [MessagePack](./messagepack) requires binary transfer and skips SSE. After a failed open, a dropped handshake or a timeout during transport startup, SignalR Klient closes the failed attempt, refreshes the token and negotiates a new session before trying the next candidate. The startup timeout applies separately to each attempt. A negotiation failure, explicit hub rejection, or reported HTTP 401 or 403 ends the round.
 
 After a successful handshake, a later connection loss follows your reconnect policy. With automatic reconnect enabled, each retry starts with the full configured priority list. Calls in flight are never replayed.
 
@@ -63,7 +63,7 @@ Disable proxy buffering. The HTTP response stays open, and the hub's receive tim
 
 ## Long Polling
 
-Use this option when a proxy blocks WebSocket upgrades and the hub offers Long Polling with text transfer. Pass the HTTP or HTTPS hub URL. The injected Ktor client only needs HTTP support for this mode.
+Use this option when a proxy blocks WebSocket upgrades and the hub offers Long Polling with the transfer format required by your protocol. Pass the HTTP or HTTPS hub URL. The injected Ktor client only needs HTTP support for this mode.
 
 ```kotlin
 import dev.alimmz.ksignal.HubConnectionBuilder
