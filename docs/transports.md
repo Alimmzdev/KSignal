@@ -143,3 +143,51 @@ Stateful reconnect requires negotiated WebSockets. The builder rejects direct We
 The client retains up to 100,000 encoded bytes by default. A call that would exceed the limit raises `ReplayBufferFullException` before sending. Acknowledgements free space. The server has a separate buffer. Acknowledgements track protocol receipt, not completion of application work. Persist a cursor or refresh application state after a full reconnect if gaps matter.
 
 The [integration test](./messagepack#run-the-integration-test) aborts a WebSocket during a hub call and checks ordered events, the original result and a subsequent call for both protocols.
+
+## Retry policies and dynamic URLs
+
+The [0.13.0 snapshot](./versions#v0130) adds control over full reconnect rounds. Initial startup errors still return to the caller. A server Close with reconnect disabled always ends the session.
+
+### Choose a retry policy
+
+Use one of the following alternatives. Calling `withAutomaticReconnect()` with no arguments keeps the existing unlimited exponential backoff with jitter.
+
+```kotlin
+// At most four rounds per outage with the default backoff.
+builder.withAutomaticReconnect(maxAttempts = 4)
+
+// Four rounds with explicit delays in milliseconds, then stop.
+builder.withAutomaticReconnect(RetryPolicy.delays(0, 2_000, 10_000, 30_000))
+
+// Stop on HTTP 403 or after the fifth attempt.
+builder.withAutomaticReconnect(maxAttempts = 5) { context ->
+    val failure = context.lastFailure.failure as? ConnectionStageException
+    when {
+        failure?.statusCode == 403 -> null
+        context.previousRetryCount == 0 -> 0L
+        else -> 3_000L
+    }
+}
+```
+
+Import `dev.alimmz.ksignal.*` for these examples. A policy receives the last disconnect, the number of completed retries and `elapsedMs` measured with a monotonic clock since the first retry decision. Return zero for immediate retry or null to stop. A negative delay or a thrown exception ends retries. The last builder policy replaces any earlier one.
+
+Transport fallback within a round counts once. A successful handshake resets the counter. Zero attempts disables full reconnects. The single stateful resume attempt is separate and retains the negotiated endpoint.
+
+### Change the destination
+
+```kotlin
+val primary = "https://chat.example.com/hub"
+val backup = "https://backup.example.com/hub"
+var endpoint = primary
+val hub = HubConnectionBuilder.create(primary)
+    .withHttpClient(client)
+    .withUrlFactory("https://backup.example.com") { endpoint }
+    .withAutomaticReconnect(maxAttempts = 3)
+    .onReconnecting { endpoint = backup }
+    .build()
+```
+
+The suspending factory runs before authentication on startup and once per fresh reconnect round after the delay. All transports in the round share its result. The example stays on the backup until application code changes the variable. Use thread-safe state if other coroutines update it.
+
+The original origin is permitted by default. Only list additional HTTPS origins you trust with your access token and custom headers. This list is independent of negotiation redirect permissions. Return an absolute HTTP(S) URL without user information or a fragment. A rejected URL fails the round before any request is sent.

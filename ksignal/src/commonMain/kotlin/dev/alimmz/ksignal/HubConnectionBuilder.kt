@@ -16,7 +16,8 @@ class HubConnectionBuilder private constructor(private val url: String) {
     private var trustedOrigins = emptySet<Url>()
     private var skip = false
     private var token: suspend () -> String? = { null }
-    private var retry: Backoff? = null
+    private var retry: RetryPolicy? = null
+    private var endpoint: (suspend () -> String)? = null
     private val hooks = Lifecycle()
     private var logger = Logger {}
     private var diagnostics = DiagnosticLogger { _, _ -> }
@@ -60,6 +61,20 @@ class HubConnectionBuilder private constructor(private val url: String) {
     }
 
     fun withAutomaticReconnect(policy: Backoff = Backoff()) = apply { retry = policy }
+
+    fun withAutomaticReconnect(policy: RetryPolicy) = apply { retry = policy }
+
+    /** Limit full reconnect rounds per outage. Zero disables full reconnects. */
+    fun withAutomaticReconnect(maxAttempts: Int, policy: RetryPolicy = Backoff()) = apply {
+        retry = policy.limitedTo(maxAttempts)
+    }
+
+    /** Resolve once per fresh session attempt. Additional HTTPS origins receive credentials. */
+    fun withUrlFactory(vararg additionalOrigins: String, factory: suspend () -> String) = apply {
+        val allowed = additionalOrigins.map(::trustedOrigin).toSet()
+        endpoint = { validateEndpoint(url, factory(), allowed) }
+    }
+
     fun onReconnected(block: suspend HubConnection.() -> Unit) = apply { hooks.reconnected += block }
     fun onReconnecting(block: suspend HubConnection.(DisconnectInfo) -> Unit) =
         apply { hooks.reconnecting += block }
@@ -107,11 +122,11 @@ class HubConnectionBuilder private constructor(private val url: String) {
             { attempt ->
                 attempt.stage = ConnectionStage.Authentication
                 val credential = atStage(ConnectionStage.Authentication) { factory()?.takeIf { it.isNotBlank() } }
-                openTransport(http, url, direct, credential, options, diagnosticLogger, attempt, factory)
+                openTransport(http, attempt.endpoint ?: url, direct, credential, options, diagnosticLogger, attempt, factory)
             },
             retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger,
             invocationTimeoutMs = invocationTimeout, clientResultTimeoutMs = clientResultTimeout,
-            priority = priority, messagePack = messagePack,
+            priority = priority, messagePack = messagePack, endpointFactory = endpoint,
         )
     }
 }

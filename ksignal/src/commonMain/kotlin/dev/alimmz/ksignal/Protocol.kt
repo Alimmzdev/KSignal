@@ -41,7 +41,9 @@ class Backoff(
     private val initialMs: Long = 1000,
     private val maxMs: Long = 30000,
     private val jitter: Double = 0.25,
-) {
+) : RetryPolicy {
+    override fun nextDelayMs(context: RetryContext) = delayMs(context.previousRetryCount)
+
     init {
         require(initialMs in 1..maxMs && jitter in 0.0..1.0)
     }
