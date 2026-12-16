@@ -1,4 +1,4 @@
-# Releasing KSignal
+# Releasing SignalR Klient
 
 The release workflow stages a signed Kotlin Multiplatform publication under `dev.alimmz:ksignal`. Normal builds default to a local snapshot. Only a stable tag such as `v0.1.0` on a commit reachable from main starts staging.
 
@@ -19,7 +19,7 @@ The release workflow stages a signed Kotlin Multiplatform publication under `dev
    gpg --keyserver hkps://keyserver.ubuntu.com --send-keys "$FPR"
    ```
 
-4. Create a [GitHub environment](https://github.com/Alimmzdev/KSignal/settings/environments) named `maven-central`. Restrict deployments to release tags matching `v*.*.*`. Configure reviewer approval where available. Add these environment secrets.
+4. Create a [GitHub environment](https://github.com/Alimmzdev/SignalR-Klient/settings/environments) named `maven-central`. Restrict deployments to release tags matching `v*.*.*`. Configure reviewer approval where available. Add these environment secrets.
 
    | Secret | Value |
    | --- | --- |
@@ -32,7 +32,7 @@ The release workflow stages a signed Kotlin Multiplatform publication under `dev
 
    ```bash
    set -o pipefail
-   gpg --armor --export-secret-keys "$FPR" | gh secret set SIGNING_KEY --repo Alimmzdev/KSignal --env maven-central
+   gpg --armor --export-secret-keys "$FPR" | gh secret set SIGNING_KEY --repo Alimmzdev/SignalR-Klient --env maven-central
    ```
 
 ## Stage and publish
@@ -40,8 +40,8 @@ The release workflow stages a signed Kotlin Multiplatform publication under `dev
 Review the main branch, confirm CI passes, update the README for the planned version and check that Central has no existing release for those coordinates. From a clean, current checkout of main, use an unused version.
 
 ```sh
-git tag -a v0.1.0 -m "KSignal 0.1.0"
+git tag -a v0.1.0 -m "SignalR Klient 0.1.0"
 git push origin v0.1.0
 ```
 
-Watch [Actions](https://github.com/Alimmzdev/KSignal/actions/workflows/release.yml). Review the validated deployment in [Central Portal](https://central.sonatype.com/publishing/deployments). Check version, signatures and all seven modules including the root publication. Click Publish only when ready. Published versions are immutable. Drop an incorrect staging deployment before retrying.
+Watch [Actions](https://github.com/Alimmzdev/SignalR-Klient/actions/workflows/release.yml). Review the validated deployment in [Central Portal](https://central.sonatype.com/publishing/deployments). Check version, signatures and all seven modules including the root publication. Click Publish only when ready. Published versions are immutable. Drop an incorrect staging deployment before retrying.

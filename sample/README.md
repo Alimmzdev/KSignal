@@ -53,7 +53,7 @@ Run `dotnet run --project ChatServer --no-launch-profile --urls http://127.0.0.1
 
 ## Start the client
 
-From the KSignal repository root with JDK 21 installed, run the following command.
+From the SignalR Klient repository root with JDK 21 installed, run the following command.
 
 ```sh
 HUB_URL=http://127.0.0.1:5050/chat ./gradlew :sample:run

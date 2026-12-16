@@ -6,7 +6,7 @@ Use `stream<T>` when a hub method produces multiple results for a single call. F
 
 ## Define a hub method
 
-Add this method to the [sample ChatHub](https://github.com/Alimmzdev/KSignal/tree/main/sample). ASP.NET Core supplies the cancellation token.
+Add this method to the [sample ChatHub](https://github.com/Alimmzdev/SignalR-Klient/tree/main/sample). ASP.NET Core supplies the cancellation token.
 
 ```csharp
 public async IAsyncEnumerable<int> Counter(
@@ -42,7 +42,7 @@ The Flow is cold. Each collection starts an independent invocation. Arguments fo
 
 - Collection ends normally when the server completes the stream. A hub error raises `CompletionException`. Treat its `serverError` as sensitive.
 - Cancelling the collector, stopping early or failing to decode an item triggers a best-effort `CancelInvocation` while the stream is active.
-- Each stream buffers up to 256 pending items. If the buffer fills and another item arrives, KSignal requests cancellation and raises `StreamBufferOverflowException` after the buffered items drain. Other calls continue.
+- Each stream buffers up to 256 pending items. If the buffer fills and another item arrives, SignalR Klient requests cancellation and raises `StreamBufferOverflowException` after the buffered items drain. Other calls continue.
 - A disconnect ends active streams with `ConnectionException`. After reconnecting, collect again to start a new invocation. For resumable data, pass a cursor understood by your server.
 
 ## Client-to-server uploads
@@ -69,6 +69,6 @@ suspend fun sum(hub: HubConnection): Int =
 
 The sample returns 6. Set `UPLOAD_DEMO=true` when running the JVM sample to try it. For additional hub parameters, pass `args = listOf(hubArg("group"))` in the order of the non-stream parameters. Use serializable types for structured items and results.
 
-KSignal collects the Flow once and sends each item in order. An early hub response or disconnect cancels collection. A server error raises `CompletionException`. A disconnect raises `ConnectionException` and the upload is never replayed automatically.
+SignalR Klient collects the Flow once and sends each item in order. An early hub response or disconnect cancels collection. A server error raises `CompletionException`. A disconnect raises `ConnectionException` and the upload is never replayed automatically.
 
-Cancel the calling coroutine to stop an upload. If the source fails or the caller cancels during streaming, KSignal makes a best-effort attempt to close the input stream with a generic error. The original exception stays on the client. The server may already have processed some items.
+Cancel the calling coroutine to stop an upload. If the source fails or the caller cancels during streaming, SignalR Klient makes a best-effort attempt to close the input stream with a generic error. The original exception stays on the client. The server may already have processed some items.

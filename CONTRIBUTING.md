@@ -1,4 +1,4 @@
-# Contributing to KSignal
+# Contributing to SignalR Klient
 
 Use JDK 21 and the checked-in Gradle wrapper. Install Android SDK 35 for Android builds and Xcode on macOS for iOS.
 

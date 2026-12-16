@@ -11,5 +11,5 @@ dependencyResolutionManagement {
         google()
     }
 }
-rootProject.name = "KSignal"
+rootProject.name = "SignalR Klient"
 include(":ksignal", ":sample")
