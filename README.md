@@ -46,7 +46,7 @@ For a local snapshot, run `./gradlew :ksignal:publishToMavenLocal` with the Andr
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.4.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.5.0-SNAPSHOT")
 }
 ```
 
@@ -96,7 +96,17 @@ suspend fun listen(
 }
 ```
 
-## Server streaming (0.4.0 snapshot)
+## Client uploads (0.5.0 snapshot)
+
+Send a Flow to a hub method and await its typed result.
+
+```kotlin
+val total = hub.upload<Int, Int>("Sum", flowOf(1, 2, 3))
+```
+
+See [Client-to-server uploads](docs/streaming.md#client-to-server-uploads) for the ASP.NET Core method and cancellation behavior.
+
+## Server streaming (since 0.4.0)
 
 After starting the hub, collect a typed Flow. Each collection calls the server once.
 
@@ -154,7 +164,7 @@ When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 - `on<T>` decodes a single event argument in order with no replay. Collectors belong to the calling scope. Messages are limited to 1,048,576 UTF-16 code units. A backlog above 256 queued events closes the connection to avoid unbounded memory use.
 - `state` is a StateFlow of Disconnected, Connecting, Connected, Reconnecting and Disconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.
 - `withKeepAlive(15000, 30000)` sets the default ping interval and inbound timeout in milliseconds. The server must also send keepalives. The logger is silent unless configured with `withLogger`.
-- JSON protocol v1 supports invocation, completion, ping and close. The 0.4.0 snapshot adds server streaming and cancellation. Stream uploads, client results, negotiation redirects, MessagePack and alternate transports are outside this preview.
+- JSON protocol v1 supports invocation, completion, ping and close. The snapshot supports streaming in both directions. Client results, negotiation redirects, MessagePack and alternate transports are outside this preview.
 
 ## Development
 

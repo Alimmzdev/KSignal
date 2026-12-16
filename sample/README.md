@@ -28,6 +28,14 @@ public class ChatHub : Hub
         }
     }
 
+    public async Task<int> Sum(IAsyncEnumerable<int> values)
+    {
+        var total = 0;
+        await foreach (var value in values)
+            total += value;
+        return total;
+    }
+
     public string Echo(string text) => text;
 
     public async Task JoinRoom(string room)
@@ -54,6 +62,7 @@ Expect `Server: Welcome to general!` and `Joined room` in either order. Restart 
 | Environment variable | Purpose |
 | --- | --- |
 | `HUB_URL` | Required HTTP or HTTPS hub URL |
+| `UPLOAD_DEMO` | Set to `true` to upload three integers and print `Sum: 6` |
 | `STREAM_DEMO` | Set to `true` to collect the first three Counter items and cancel the stream |
 | `CHAT_ROOM` | Room name, defaults to `general` |
 | `SKIP_NEGOTIATION` | Set to `true` for direct WebSockets |

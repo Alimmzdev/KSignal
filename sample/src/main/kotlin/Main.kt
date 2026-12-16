@@ -34,6 +34,10 @@ fun main() = runBlocking<Unit> {
         if (System.getenv("STREAM_DEMO") == "true") {
             hub.stream<Int>("Counter", 100).take(3).collect { println("Counter: $it") }
         }
+        if (System.getenv("UPLOAD_DEMO") == "true") {
+            val sum = hub.upload<Int, Int>("Sum", flowOf(1, 2, 3))
+            println("Sum: $sum")
+        }
         hub.state.first { it == HubState.Disconnected }
     } finally {
         collector.cancel()

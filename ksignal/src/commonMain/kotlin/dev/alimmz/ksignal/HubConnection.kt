@@ -5,6 +5,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
@@ -124,6 +125,16 @@ class HubConnection internal constructor(
         return if (T::class == Unit::class) Unit as T else json.decodeFromJsonElement<T>(value)
     }
 
+    /** Collect one input stream and await the hub method's result. */
+    suspend inline fun <reified Item, reified Result> upload(
+        target: String,
+        items: Flow<Item>,
+        args: List<JsonElement> = emptyList(),
+    ): Result {
+        val value = call(target, args, items.map { json.encodeToJsonElement<Item>(it) })
+        return if (Result::class == Unit::class) Unit as Result else json.decodeFromJsonElement<Result>(value)
+    }
+
     suspend fun send(target: String, args: List<JsonElement> = emptyList()) {
         val socket = lock.withLock { active ?: throw ConnectionException() }
         write(socket, invocation(target, args, null))
@@ -140,19 +151,65 @@ class HubConnection internal constructor(
     }
 
     @PublishedApi
-    internal suspend fun call(target: String, args: List<JsonElement>): JsonElement {
+    internal suspend fun call(
+        target: String,
+        args: List<JsonElement>,
+        upload: Flow<JsonElement>? = null,
+    ): JsonElement {
         val reply = CompletableDeferred<JsonElement>()
-        val (socket, id) = lock.withLock {
+        val (socket, id, uploadId) = lock.withLock {
             val current = active ?: throw ConnectionException()
             val key = (++sequence).toString()
             pending[key] = reply
-            current to key
+            Triple(current, key, if (upload != null) (++sequence).toString() else null)
         }
         try {
-            write(socket, invocation(target, args, id))
-            return reply.await()
+            write(socket, invocation(target, args, id, uploadId = uploadId))
+            if (upload == null) return reply.await()
+            return sendUpload(socket, requireNotNull(uploadId), upload, reply)
         } finally {
             withContext(NonCancellable) { lock.withLock { pending.remove(id) } }
+        }
+    }
+
+    private suspend fun sendUpload(
+        socket: Transport,
+        streamId: String,
+        items: Flow<JsonElement>,
+        reply: Deferred<JsonElement>,
+    ): JsonElement {
+        var finished = false
+        try {
+            return supervisorScope {
+                val sender = async {
+                    items.collect { item ->
+                        currentCoroutineContext().ensureActive()
+                        write(socket, uploadItem(streamId, item))
+                    }
+                    write(socket, uploadCompletion(streamId))
+                    finished = true
+                }
+                // The hub can finish before the next emission, even for an infinite Flow.
+                try {
+                    select {
+                        reply.onAwait { it }
+                        sender.onAwait { reply.await() }
+                    }
+                } finally {
+                    sender.cancel()
+                }
+            }
+        } finally {
+            // The scope has joined the producer. Never forward exception text to the hub.
+            if (!finished && !reply.isCompleted) withContext(NonCancellable) {
+                try {
+                    withTimeoutOrNull(minOf(timeoutMs, 1000L)) {
+                        write(socket, uploadCompletion(streamId, failed = true))
+                    }
+                } catch (_: ConnectionException) {
+                    diagnostics.record(LogLevel.Warning, "Upload cleanup failed")
+                }
+            }
         }
     }
 

@@ -15,7 +15,7 @@ export default defineConfig({
         items: [
           { text: 'Getting Started', link: '/getting-started' },
           { text: 'Platform Setup', link: '/platform-setup' },
-          { text: 'Server Streaming', link: '/streaming' },
+          { text: 'Streaming', link: '/streaming' },
         ],
       },
     ],
