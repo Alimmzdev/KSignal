@@ -19,6 +19,8 @@ class HubConnection internal constructor(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val hooks: Lifecycle = Lifecycle(),
     private val priority: List<HubTransport> = listOf(HubTransport.WebSockets),
+    private val invocationTimeoutMs: Long? = null,
+    private val clientResultTimeoutMs: Long? = null,
     private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
     private class Owner(val hub: HubConnection) : AbstractCoroutineContextElement(Key) {
@@ -46,6 +48,34 @@ class HubConnection internal constructor(
     private val events = MutableSharedFlow<JsonObject>()
 
     @PublishedApi internal val json = Json { ignoreUnknownKeys = true }
+
+    private val results = ResultRegistry()
+
+    /** Register one result provider per target. Unit input represents zero arguments. */
+    inline fun <reified A, reified R> onResult(
+        target: String, crossinline handler: suspend (A) -> R,
+    ): ResultRegistration = onResultArguments<R>(target) { args ->
+        val value = if (A::class == Unit::class && args.isEmpty()) Unit as A
+            else json.decodeFromJsonElement<A>(args.single())
+        handler(value)
+    }
+
+    inline fun <reified A, reified B, reified R> onResultPair(
+        target: String, crossinline handler: suspend (A, B) -> R,
+    ): ResultRegistration = onResultArguments<R>(target) { args ->
+        require(args.size == 2)
+        handler(json.decodeFromJsonElement<A>(args[0]), json.decodeFromJsonElement<B>(args[1]))
+    }
+
+    inline fun <reified R> onResultArguments(
+        target: String, crossinline handler: suspend (JsonArray) -> R,
+    ): ResultRegistration = registerResult(target) { args ->
+        val value = handler(args)
+        if (R::class == Unit::class && value is Unit) null else json.encodeToJsonElement<R>(value)
+    }
+
+    @PublishedApi
+    internal fun registerResult(target: String, handler: ResultHandler) = results.register(target, handler)
 
     fun onArguments(target: String): Flow<JsonArray> = events
         .filter { it.getValue("target").jsonPrimitive.content.equals(target, ignoreCase = true) }
@@ -164,6 +194,12 @@ class HubConnection internal constructor(
         args: List<JsonElement>,
         upload: Flow<JsonElement>? = null,
     ): JsonElement {
+        val limit = invocationTimeoutMs ?: return callOnce(target, args, upload)
+        return withTimeoutOrNull(limit) { callOnce(target, args, upload) }
+            ?: throw InvocationTimeoutException(limit)
+    }
+
+    private suspend fun callOnce(target: String, args: List<JsonElement>, upload: Flow<JsonElement>?): JsonElement {
         val reply = CompletableDeferred<JsonElement>()
         val (socket, id, uploadId) = lock.withLock {
             val current = active ?: throw ConnectionException()
@@ -402,6 +438,7 @@ class HubConnection internal constructor(
         socket: Transport, frames: Framer, initial: List<String>, resumed: Boolean,
     ): Unit = coroutineScope {
         // Keep the reader free to resolve calls made by event collectors.
+        val requests = ClientRequests(this, results, clientResultTimeoutMs) { write(socket, it) }
         val queue = Channel<JsonObject>(256)
         launch { for (event in queue) events.emit(event) }
         if (!socket.inherentKeepAlive) launch {
@@ -418,7 +455,10 @@ class HubConnection internal constructor(
             for (message in batch) {
                 val obj = json.parseToJsonElement(message).jsonObject
                 when (obj.getValue("type").jsonPrimitive.int) {
-                    1 -> check(queue.trySend(obj).isSuccess)
+                    1 -> {
+                        obj["invocationId"]?.jsonPrimitive?.contentOrNull?.let { requests.dispatch(it, obj) }
+                        check(queue.trySend(obj).isSuccess)
+                    }
                     2 -> {
                         val id = obj.getValue("invocationId").jsonPrimitive.content
                         val items = lock.withLock { streams[id] } ?: continue
@@ -438,6 +478,7 @@ class HubConnection internal constructor(
                         if (error != null) reply?.completeExceptionally(error)
                         else reply?.complete(obj["result"] ?: JsonNull)
                     }
+                    5 -> requests.cancel(obj.getValue("invocationId").jsonPrimitive.content)
                     6 -> Unit
                     7 -> throw HubClose(
                         obj["allowReconnect"]?.jsonPrimitive?.booleanOrNull == true,
