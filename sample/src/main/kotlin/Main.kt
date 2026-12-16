@@ -20,6 +20,7 @@ fun main() = runBlocking<Unit> {
             System.getenv("LONG_POLLING") == "true" -> HubTransport.LongPolling
             else -> HubTransport.WebSockets
         })
+        .apply { if (System.getenv("AUTO_FALLBACK") == "true") withAutomaticTransportFallback() }
         .skipNegotiation(System.getenv("SKIP_NEGOTIATION") == "true")
         .withAccessTokenFactory { System.getenv("HUB_TOKEN") }
         .withAutomaticReconnect()
@@ -34,6 +35,7 @@ fun main() = runBlocking<Unit> {
     }
     try {
         hub.start()
+        println("Transport: ${hub.activeTransport.value}")
         hub.invoke<Unit>("JoinRoom", room)
         println("Joined room")
         if (System.getenv("STREAM_DEMO") == "true") {

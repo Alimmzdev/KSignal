@@ -68,6 +68,7 @@ internal data class Destination(val url: Url, val token: String?, val options: S
 
 internal suspend fun negotiate(
     initial: Destination,
+    attempt: TransportAttempt = TransportAttempt(listOf(initial.options.transport)),
     post: suspend (Destination) -> JsonObject,
 ): Pair<Destination, String?> {
     var target = initial
@@ -82,15 +83,18 @@ internal suspend fun negotiate(
             check(hop < 100)
             target = target.redirect(location, token)
         } else {
-            check(body.getValue("availableTransports").jsonArray.any {
-                it.jsonObject["transport"]?.jsonPrimitive?.content == target.options.transport.name &&
-                    JsonPrimitive("Text") in it.jsonObject.getValue("transferFormats").jsonArray
-            })
+            val available = body.getValue("availableTransports").jsonArray.mapNotNull { entry ->
+                val name = entry.jsonObject["transport"]?.jsonPrimitive?.content
+                val kind = HubTransport.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
+                kind.takeIf { JsonPrimitive("Text") in entry.jsonObject.getValue("transferFormats").jsonArray }
+            }
             val publicId = body["connectionId"]?.jsonPrimitive?.contentOrNull
             val id = body["connectionToken"]?.jsonPrimitive?.contentOrNull ?: publicId
             check(!id.isNullOrBlank())
             val endpoint = URLBuilder(target.url).apply { parameters["id"] = id }
-            return target.copy(url = endpoint.build(), token = token ?: target.token) to publicId
+            val selected = attempt.select(available)
+            return target.copy(url = endpoint.build(), token = token ?: target.token,
+                options = target.options.copy(transport = selected)) to publicId
         }
     }
     error("Too many negotiation redirects")
@@ -103,15 +107,15 @@ internal suspend fun openTransport(
     token: String?,
     options: SocketOptions,
     diagnostics: DiagnosticLogger,
-    entering: (ConnectionStage) -> Unit,
+    attempt: TransportAttempt = TransportAttempt(listOf(options.transport)),
 ): Transport {
-    entering(ConnectionStage.Connect)
+    attempt.stage = ConnectionStage.Connect
     val initial = Destination(Url(url), token, options)
     require(initial.url.protocol == URLProtocol.HTTP || initial.url.protocol == URLProtocol.HTTPS)
     val (target, publicId) = if (skip) initial to null else atStage(ConnectionStage.Negotiation) {
-        entering(ConnectionStage.Negotiation)
+        attempt.stage = ConnectionStage.Negotiation
         diagnostics.record(LogLevel.Debug, "Starting negotiation")
-        negotiate(initial) { destination ->
+        negotiate(initial, attempt) { destination ->
             val negotiation = URLBuilder(destination.url).apply {
                 encodedPath = encodedPath.trimEnd('/') + "/negotiate"
                 if (destination.token != null) parameters.remove("access_token")
@@ -131,13 +135,14 @@ internal suspend fun openTransport(
             Json.parseToJsonElement(response.bodyAsText()).jsonObject
         }
     }
-    if (options.transport == HubTransport.ServerSentEvents) {
-        entering(ConnectionStage.ServerSentEvents)
+    if (skip) attempt.select(listOf(HubTransport.WebSockets))
+    if (target.options.transport == HubTransport.ServerSentEvents) {
+        attempt.stage = ConnectionStage.ServerSentEvents
         diagnostics.record(LogLevel.Debug, "Opening Server-Sent Events")
         return ServerSentEventsTransport(client, target, publicId)
     }
-    if (options.transport == HubTransport.LongPolling) {
-        entering(ConnectionStage.LongPolling)
+    if (target.options.transport == HubTransport.LongPolling) {
+        attempt.stage = ConnectionStage.LongPolling
         diagnostics.record(LogLevel.Debug, "Opening Long Polling")
         return atStage(ConnectionStage.LongPolling) {
             LongPollingTransport(client, target, publicId).apply { initialize() }
@@ -145,7 +150,7 @@ internal suspend fun openTransport(
     }
     val endpoint = URLBuilder(target.url)
     endpoint.protocol = if (endpoint.protocol == URLProtocol.HTTPS) URLProtocol.WSS else URLProtocol.WS
-    entering(ConnectionStage.WebSocket)
+    attempt.stage = ConnectionStage.WebSocket
     diagnostics.record(LogLevel.Debug, "Opening WebSocket")
     val socket = atStage(ConnectionStage.WebSocket) {
         client.webSocketSession { configureSocket(endpoint.build(), target.options, target.token) }

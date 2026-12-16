@@ -10,6 +10,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
 
     private var client: HttpClient? = null
     private var transport = HubTransport.WebSockets
+    private var fallback: List<HubTransport>? = null
     private var trustedOrigins = emptySet<Url>()
     private var skip = false
     private var token: suspend () -> String? = { null }
@@ -24,7 +25,19 @@ class HubConnectionBuilder private constructor(private val url: String) {
     private var timeout = 30000L
 
     fun withHttpClient(value: HttpClient) = apply { client = value }
-    fun withTransport(value: HubTransport) = apply { transport = value }
+    fun withTransport(value: HubTransport) = apply {
+        transport = value
+        fallback = null
+    }
+
+    /** Try the supplied transports in order, or WebSockets, SSE and Long Polling by default. */
+    fun withAutomaticTransportFallback(vararg priority: HubTransport) = apply {
+        val order = priority.toList().ifEmpty {
+            listOf(HubTransport.WebSockets, HubTransport.ServerSentEvents, HubTransport.LongPolling)
+        }
+        require(order.distinct().size == order.size) { "Transport priorities must be unique" }
+        fallback = order
+    }
 
     /** Allow SignalR negotiation redirects to these additional HTTPS origins. */
     fun withTrustedRedirectOrigins(vararg origins: String) = apply {
@@ -53,18 +66,19 @@ class HubConnectionBuilder private constructor(private val url: String) {
 
     fun build(): HubConnection {
         val http = requireNotNull(client) { "Supply an HttpClient" }
-        require(!skip || transport == HubTransport.WebSockets) { "Only WebSockets can skip negotiation" }
+        require(!skip || (fallback == null && transport == HubTransport.WebSockets)) { "Only WebSockets can skip negotiation" }
         val direct = skip
         val factory = token
         val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins)
         val diagnosticLogger = diagnostics
         return HubConnection(
-            { entering ->
-                entering(ConnectionStage.Authentication)
+            { attempt ->
+                attempt.stage = ConnectionStage.Authentication
                 val credential = atStage(ConnectionStage.Authentication) { factory()?.takeIf { it.isNotBlank() } }
-                openTransport(http, url, direct, credential, options, diagnosticLogger, entering)
+                openTransport(http, url, direct, credential, options, diagnosticLogger, attempt)
             },
-            retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger
+            retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger,
+            priority = fallback ?: listOf(transport),
         )
     }
 }

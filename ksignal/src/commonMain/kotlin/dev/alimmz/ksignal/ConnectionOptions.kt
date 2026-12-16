@@ -9,6 +9,23 @@ enum class WebSocketAuthentication { Query, BearerHeader }
 
 enum class HubTransport { WebSockets, LongPolling, ServerSentEvents }
 
+/** A failed transport startup, before the hub became connected. */
+data class TransportFailure(val transport: HubTransport, val error: ConnectionException)
+
+internal class TransportAttempt(val candidates: List<HubTransport>) {
+    var stage = ConnectionStage.Connect
+    var selected: HubTransport? = null
+    var remaining = emptyList<HubTransport>()
+
+    fun select(available: List<HubTransport>): HubTransport {
+        val supported = candidates.filter { it in available }
+        val choice = checkNotNull(supported.firstOrNull()) { "No compatible text transport" }
+        selected = choice
+        remaining = supported.drop(1)
+        return choice
+    }
+}
+
 enum class ConnectionStage { Connect, Authentication, Negotiation, WebSocket, Handshake, Receive, Send, LongPolling, ServerSentEvents }
 
 open class ConnectionException internal constructor(message: String) : Exception(message) {
