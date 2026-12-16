@@ -4,6 +4,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.6.0](#v060) | Long Polling and negotiation redirects | `0.6.0-SNAPSHOT` | [7a6d169](https://github.com/Alimmzdev/KSignal/tree/7a6d16999111b7d4f5d2d54457450501e6c0458f) |
 | [0.5.0](#v050) | Upload a Flow and receive a result | `0.5.0-SNAPSHOT` | [5daea29](https://github.com/Alimmzdev/KSignal/tree/5daea2920347a05bd7e2ea8e509be345208042fb) |
 | [0.4.0](#v040) | Collect a server stream | `0.4.0-SNAPSHOT` | [04f1106](https://github.com/Alimmzdev/KSignal/tree/04f110682a4e4852ef14ce735803600b8753944d) |
 | [0.3.0](#v030) | Configure headers and diagnose failures | `0.3.0-SNAPSHOT` | [v0.3.0](https://github.com/Alimmzdev/KSignal/tree/v0.3.0) |
@@ -12,12 +13,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try uploads, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try Long Polling, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/KSignal.git
 cd KSignal
-git switch --detach 5daea2920347a05bd7e2ea8e509be345208042fb
+git switch --detach 7a6d16999111b7d4f5d2d54457450501e6c0458f
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -27,13 +28,19 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.5.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.6.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.6.0 · HTTP transport and redirects {#v060}
+
+WebSockets remain the default. Select `withTransport(HubTransport.LongPolling)` on the builder to use HTTP polling. Remove `skipNegotiation()` when switching to polling. If you match `ConnectionStage` exhaustively, handle the new `LongPolling` case.
+
+Both transports follow same-origin SignalR redirects. See [Transports and redirects](./transports) for trusted HTTPS origins and polling timeouts.
 
 ## 0.5.0 · Client uploads {#v050}
 
