@@ -11,4 +11,7 @@ hero:
     - theme: alt
       text: Platform Setup
       link: /platform-setup
+    - theme: alt
+      text: Versions & upgrades
+      link: /versions
 ---

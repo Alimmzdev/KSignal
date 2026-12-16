@@ -23,10 +23,17 @@ internal class Framer {
     }
 }
 
-internal fun invocation(target: String, args: List<JsonElement>, id: String?, streaming: Boolean = false) = buildJsonObject {
+internal fun invocation(
+    target: String,
+    args: List<JsonElement>,
+    id: String?,
+    streaming: Boolean = false,
+    uploadId: String? = null,
+) = buildJsonObject {
     put("type", if (streaming) 4 else 1)
     put("target", target)
     put("arguments", JsonArray(args))
+    if (uploadId != null) putJsonArray("streamIds") { add(uploadId) }
     if (id != null) put("invocationId", id)
 }.toString()
 
@@ -62,3 +69,15 @@ internal fun cancelInvocation(id: String) = buildJsonObject {
 
 class StreamBufferOverflowException internal constructor() :
     Exception("SignalR stream exceeded its 256-item buffer")
+
+internal fun uploadItem(id: String, item: JsonElement) = buildJsonObject {
+    put("type", 2)
+    put("invocationId", id)
+    put("item", item)
+}.toString()
+
+internal fun uploadCompletion(id: String, failed: Boolean = false) = buildJsonObject {
+    put("type", 3)
+    put("invocationId", id)
+    if (failed) put("error", "Client upload interrupted")
+}.toString()

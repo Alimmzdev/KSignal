@@ -1,6 +1,6 @@
-# Server streaming
+# Streaming
 
-Available in the **0.4.0 development snapshot**. Build from source using the [local snapshot instructions](https://github.com/Alimmzdev/KSignal#add-to-a-kmp-app). The Maven Central dependency in Getting Started predates this API.
+Server streams require **0.4.0 or later**. [Client uploads](#client-to-server-uploads) require **0.5.0 or later**. Follow the [local build guide](./versions#build-a-snapshot-locally) to choose a source revision.
 
 Use `stream<T>` when a hub method produces multiple results for a single call. For broadcasts sent to an event name, use `on<T>`.
 
@@ -45,4 +45,30 @@ The Flow is cold. Each collection starts an independent invocation. Arguments fo
 - Each stream buffers up to 256 pending items. If the buffer fills and another item arrives, KSignal requests cancellation and raises `StreamBufferOverflowException` after the buffered items drain. Other calls continue.
 - A disconnect ends active streams with `ConnectionException`. After reconnecting, collect again to start a new invocation. For resumable data, pass a cursor understood by your server.
 
-Client-to-server stream uploads are outside this version.
+## Client-to-server uploads
+
+Use `upload<Item, Result>` to send one Flow to a hub method and await its return value. The first type describes an item and the second describes the result. Use `Unit` for a method that returns a plain Task.
+
+```csharp
+public async Task<int> Sum(IAsyncEnumerable<int> values)
+{
+    var total = 0;
+    await foreach (var value in values)
+        total += value;
+    return total;
+}
+```
+
+```kotlin
+import dev.alimmz.ksignal.HubConnection
+import kotlinx.coroutines.flow.flowOf
+
+suspend fun sum(hub: HubConnection): Int =
+    hub.upload<Int, Int>("Sum", flowOf(1, 2, 3))
+```
+
+The sample returns 6. Set `UPLOAD_DEMO=true` when running the JVM sample to try it. For additional hub parameters, pass `args = listOf(hubArg("group"))` in the order of the non-stream parameters. Use serializable types for structured items and results.
+
+KSignal collects the Flow once and sends each item in order. An early hub response or disconnect cancels collection. A server error raises `CompletionException`. A disconnect raises `ConnectionException` and the upload is never replayed automatically.
+
+Cancel the calling coroutine to stop an upload. If the source fails or the caller cancels during streaming, KSignal makes a best-effort attempt to close the input stream with a generic error. The original exception stays on the client. The server may already have processed some items.

@@ -1,0 +1,99 @@
+# KSignal versions
+
+Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.org/maven2/dev/alimmz/ksignal/maven-metadata.xml). Choose a local build below if you need newer APIs. Each version includes the features of the preceding versions.
+
+| Version | First available feature | Gradle version | Source |
+| --- | --- | --- | --- |
+| [0.5.0](#v050) | Upload a Flow and receive a result | `0.5.0-SNAPSHOT` | [5daea29](https://github.com/Alimmzdev/KSignal/tree/5daea2920347a05bd7e2ea8e509be345208042fb) |
+| [0.4.0](#v040) | Collect a server stream | `0.4.0-SNAPSHOT` | [04f1106](https://github.com/Alimmzdev/KSignal/tree/04f110682a4e4852ef14ce735803600b8753944d) |
+| [0.3.0](#v030) | Configure headers and diagnose failures | `0.3.0-SNAPSHOT` | [v0.3.0](https://github.com/Alimmzdev/KSignal/tree/v0.3.0) |
+| [0.2.0](#v020) | Pass Kotlin arguments and manage listeners | `0.2.0` | [v0.2.0](https://github.com/Alimmzdev/KSignal/tree/v0.2.0) |
+| [0.1.0](#v010) | Connect and call a hub | `0.1.0` | [v0.1.0](https://github.com/Alimmzdev/KSignal/tree/v0.1.0) |
+
+## Build a snapshot locally
+
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try uploads, run the following commands.
+
+```sh
+git clone https://github.com/Alimmzdev/KSignal.git
+cd KSignal
+git switch --detach 5daea2920347a05bd7e2ea8e509be345208042fb
+./gradlew :ksignal:publishToMavenLocal
+```
+
+On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your local Maven repository. In your app, add `mavenLocal()` alongside `mavenCentral()` in the dependency repositories. Use the matching version from the table in your shared module.
+
+```kotlin
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation("dev.alimmz:ksignal:0.5.0-SNAPSHOT")
+        }
+    }
+}
+```
+
+Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.5.0 · Client uploads {#v050}
+
+Send one Flow to a hub method that consumes an `IAsyncEnumerable<int>`. The type parameters describe the item and the method result, in that order.
+
+```kotlin
+val sum = hub.upload<Int, Int>("Sum", kotlinx.coroutines.flow.flowOf(1, 2, 3))
+```
+
+The caller waits for the hub's result. Cancelling the caller stops collection. See [upload errors and cancellation](./streaming#client-to-server-uploads).
+
+## 0.4.0 · Server streaming {#v040}
+
+Each collection starts a separate call. This example asks the server for 100 numbers and ends the stream after three.
+
+```kotlin
+import kotlinx.coroutines.flow.take
+
+hub.stream<Int>("Counter", 100).take(3).collect { println(it) }
+```
+
+After a disconnect, collect again to start a new call. See the [server method and buffer limits](./streaming).
+
+## 0.3.0 · Authentication and diagnostics {#v030}
+
+Use different headers for negotiation and the WebSocket upgrade. On Android, iOS and JVM, a hub can accept the token in the upgrade request's Authorization header.
+
+```kotlin
+val hub = HubConnectionBuilder.create(url)
+    .withHttpClient(client)
+    .withAccessTokenFactory { currentToken() }
+    .withNegotiationHeaders(mapOf("X-Client" to "sample"))
+    .withWebSocketAuthentication(WebSocketAuthentication.BearerHeader)
+    .withDiagnostics(DiagnosticLogger { level, message -> println("$level $message") })
+    .build()
+```
+
+For WasmJS, keep the default query mode. Inspect `ConnectionStageException.stage` or `ConnectionTimeoutException.stage` when startup fails. Lifecycle callbacks can inspect `DisconnectInfo.failure`. See [authentication and diagnostics](./getting-started#authentication).
+
+## 0.2.0 · Arguments, events and lifecycle {#v020}
+
+Pass ordinary Kotlin values directly. Register listeners before calling a method that may trigger an event.
+
+```kotlin
+val listener = hub.listen(scope, "Score") { args -> updateScore(args) }
+hub.invoke<Unit>("JoinRoom", "general")
+hub.off(listener)
+```
+
+Use `onPair<String, Int>("Score")` for a two-argument event, or `onArguments` for arbitrary arity. Use `hubArg(model)` for serializable models. Existing JSON argument lists still work.
+
+When upgrading, handle `HubState.Disconnecting` in exhaustive state checks. Use `onReconnecting`, `onReconnected` and `onClosed` to track recovery. The public `connectionId` can change after reconnecting and is null with direct WebSockets.
+
+## 0.1.0 · Core hub client {#v010}
+
+Connect through WebSockets with negotiation or `skipNegotiation()`. Supply a Ktor client with WebSockets installed. Use explicit JSON arguments with this version.
+
+```kotlin
+val args = listOf(kotlinx.serialization.json.JsonPrimitive("hello"))
+val echo = hub.invoke<String>("Echo", args)
+```
+
+Use `send` for a call without a reply, `on<T>` for a single event argument and `state` to observe the connection. Automatic reconnect is opt-in. Register subscriptions again in `onReconnected`.

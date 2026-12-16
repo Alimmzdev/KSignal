@@ -2,6 +2,8 @@
 
 This example connects to a SignalR hub, joins a room and prints incoming messages. The server below also implements the Echo method used in the library quickstart.
 
+The sample builds against the library in this checkout. The chat example uses 0.2.0 APIs. `STREAM_DEMO` requires 0.4.0 and `UPLOAD_DEMO` requires 0.5.0. See [Versions](../docs/versions.md) for source revisions.
+
 ## Start a local hub
 
 With the .NET SDK installed, run `dotnet new web -o ChatServer` outside the repository. Replace `ChatServer/Program.cs` with the following code.
@@ -26,6 +28,14 @@ public class ChatHub : Hub
             await Task.Delay(100, cancellationToken);
             yield return i;
         }
+    }
+
+    public async Task<int> Sum(IAsyncEnumerable<int> values)
+    {
+        var total = 0;
+        await foreach (var value in values)
+            total += value;
+        return total;
     }
 
     public string Echo(string text) => text;
@@ -54,6 +64,7 @@ Expect `Server: Welcome to general!` and `Joined room` in either order. Restart 
 | Environment variable | Purpose |
 | --- | --- |
 | `HUB_URL` | Required HTTP or HTTPS hub URL |
+| `UPLOAD_DEMO` | Set to `true` to upload three integers and print `Sum: 6` |
 | `STREAM_DEMO` | Set to `true` to collect the first three Counter items and cancel the stream |
 | `CHAT_ROOM` | Room name, defaults to `general` |
 | `SKIP_NEGOTIATION` | Set to `true` for direct WebSockets |
