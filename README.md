@@ -10,6 +10,7 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another pro
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.14.0 | Local snapshot | [Multiple uploads and duplex streaming](docs/streaming.md#multiple-inputs-and-duplex-streaming) |
 | 0.13.0 | Local snapshot | [Custom retries and dynamic URLs](docs/transports.md#retry-policies-and-dynamic-urls) |
 | 0.12.0 | Local snapshot | [Stateful reconnect](docs/transports.md#stateful-reconnect) |
 | 0.11.0 | Local snapshot | [MessagePack bytes, timestamps and custom extensions](docs/messagepack.md#native-values) |
@@ -60,11 +61,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.13.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.14.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.13.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.14.0-SNAPSHOT")
 }
 ```
 
@@ -117,6 +118,17 @@ suspend fun listen(
 ## Authentication and diagnostics (since 0.3.0)
 
 Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
+
+## Duplex streaming (0.14.0 snapshot)
+
+Send two typed flows and collect results while the inputs are still running.
+
+```kotlin
+hub.duplex<String>("Pair", hubInput(flowOf(1, 2)), hubInput(flowOf("a", "b")))
+    .collect { println(it) }
+```
+
+See [multiple inputs and duplex streaming](docs/streaming.md#multiple-inputs-and-duplex-streaming) for single-result uploads and the sample hub.
 
 ## Retry policies (0.13.0 snapshot)
 

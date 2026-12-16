@@ -72,3 +72,48 @@ The sample returns 6. Set `UPLOAD_DEMO=true` when running the JVM sample to try 
 SignalR Klient collects the Flow once and sends each item in order. An early hub response or disconnect cancels collection. A server error raises `CompletionException`. A disconnect raises `ConnectionException` and the upload is never replayed automatically.
 
 Cancel the calling coroutine to stop an upload. If the source fails or the caller cancels during streaming, SignalR Klient makes a best-effort attempt to close the input stream with a generic error. The original exception stays on the client. The server may already have processed some items.
+
+## Multiple inputs and duplex streaming
+
+Available in the [0.14.0 snapshot](./versions#v0140). Use `hubInput` for each streaming parameter, in the order declared on the server. Pass ordinary parameters separately in `args`. Each input has its own type and stream ID. Items stay ordered within each flow. Independent flows can interleave.
+
+### Upload several flows for one result
+
+The [sample hub](https://github.com/Alimmzdev/SignalR-Klient/blob/main/sample/README.md) defines `Combine(string prefix, IAsyncEnumerable<int> numbers, IAsyncEnumerable<string> words)`. It appends the words and the sum of the numbers to the prefix.
+
+```kotlin
+import dev.alimmz.ksignal.*
+import kotlinx.coroutines.flow.*
+
+suspend fun combine(hub: HubConnection): String =
+    hub.upload<String>(
+        "Combine",
+        hubInput(flowOf(1, 2)),
+        hubInput(flowOf("a", "b")),
+        args = listOf(hubArg("sum:")),
+    ) // sum:ab3
+```
+
+The type parameter here describes the result. Existing `upload<Item, Result>` calls with a single Flow still work.
+
+### Stream results while uploading
+
+The sample's `Pair` method returns an `IAsyncEnumerable<string>`. It emits one result as soon as the next number and word are both available.
+
+```kotlin
+val pairs = hub.duplex<String>(
+    "Pair",
+    hubInput(flowOf(1, 2)),
+    hubInput(flowOf("a", "b")),
+)
+pairs.collect { println(it) } // a1, then b2
+```
+
+Each collection starts a new invocation and collects the inputs again. Use repeatable flows when collecting more than once. To run both examples, set `DUPLEX_DEMO=true` in the JVM sample.
+
+### Cancellation and errors
+
+- Early server completion stops outstanding producers. Failure of one input cancels its siblings. The client keeps the original exception and sends a generic error for unfinished inputs where possible.
+- Cancelling collection or using `take(1)` stops uploads and requests cancellation of the server stream. Use cooperative, cancellable producers.
+- The invocation deadline covers uploads returning a single result. For a duplex stream, wrap collection in `withTimeout` to limit the full exchange. The existing 256-item output buffer applies.
+- A successful stateful resume can preserve the invocation. A fresh connection cannot restart input flows automatically.
