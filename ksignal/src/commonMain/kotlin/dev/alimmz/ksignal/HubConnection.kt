@@ -2,6 +2,7 @@ package dev.alimmz.ksignal
 
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.TimeSource
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -12,7 +13,7 @@ import kotlinx.serialization.json.*
 
 class HubConnection internal constructor(
     private val connect: suspend (TransportAttempt) -> Transport,
-    private val retry: Backoff? = null,
+    private val retry: RetryPolicy? = null,
     private val logger: Logger = Logger {},
     private val pingMs: Long = 15000,
     private val timeoutMs: Long = 30000,
@@ -22,6 +23,7 @@ class HubConnection internal constructor(
     private val invocationTimeoutMs: Long? = null,
     private val clientResultTimeoutMs: Long? = null,
     @PublishedApi internal val messagePack: Boolean = false,
+    private val endpointFactory: (suspend () -> String)? = null,
     private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
     private class Owner(val hub: HubConnection) : AbstractCoroutineContextElement(Key) {
@@ -347,6 +349,8 @@ class HubConnection internal constructor(
 
     private suspend fun runAttempts(ready: CompletableDeferred<Unit>, report: (DisconnectInfo) -> Unit) {
         var attempt = 0
+        var outageStart = TimeSource.Monotonic.markNow()
+        var endpoint: String? = null
         var candidates = priority
         var lastId: String? = null
         while (currentCoroutineContext().isActive) {
@@ -360,6 +364,8 @@ class HubConnection internal constructor(
                 val frames = HubReader(messagePack)
                 val workerScope = CoroutineScope(currentCoroutineContext())
                 val (socket, messages) = withTimeout(timeoutMs) {
+                    if (endpoint == null) endpoint = atStage(ConnectionStage.Connect) { endpointFactory?.invoke() }
+                    opening.endpoint = endpoint
                     val opened = connect(opening)
                     transport = opened
                     opened.start(workerScope)
@@ -449,6 +455,15 @@ class HubConnection internal constructor(
                     transport?.close()
                 }
             }
+            if (attempt == 0) outageStart = TimeSource.Monotonic.markNow()
+            val context = RetryContext(attempt, outageStart.elapsedNow().inWholeMilliseconds, failure)
+            val waitMs = try {
+                requireNotNull(retry).nextDelayMs(context)?.also { require(it >= 0) } ?: return
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                diagnostics.record(LogLevel.Warning, "Retry policy failed")
+                return
+            }
             lock.withLock {
                 currentCoroutineContext().ensureActive()
                 status.value = HubState.Reconnecting
@@ -456,7 +471,9 @@ class HubConnection internal constructor(
             if (attempt == 0) hooks.reconnecting.notifyEach(logger) { it(this, failure) }
             runCatching { logger.log("Reconnecting") }
             diagnostics.record(LogLevel.Info, "Reconnecting")
-            delay(requireNotNull(retry).delayMs(attempt++))
+            if (waitMs == 0L) yield() else delay(waitMs)
+            attempt++
+            endpoint = null
             candidates = priority
         }
     }

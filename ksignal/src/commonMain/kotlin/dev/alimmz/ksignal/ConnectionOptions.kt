@@ -13,6 +13,7 @@ enum class HubTransport { WebSockets, LongPolling, ServerSentEvents }
 data class TransportFailure(val transport: HubTransport, val error: ConnectionException)
 
 internal class TransportAttempt(val candidates: List<HubTransport>) {
+    var endpoint: String? = null
     var stage = ConnectionStage.Connect
     var selected: HubTransport? = null
     var remaining = emptyList<HubTransport>()

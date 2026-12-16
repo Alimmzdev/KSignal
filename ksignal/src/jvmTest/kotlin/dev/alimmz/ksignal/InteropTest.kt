@@ -14,6 +14,22 @@ class InteropTest {
             withTimeout(60_000) {
                 val client = HttpClient(CIO) { install(WebSockets) }
                 try {
+                    var address = url
+                    val recovered = CompletableDeferred<Unit>()
+                    val failover = HubConnectionBuilder.create(url).withHttpClient(client)
+                        .withUrlFactory { address }
+                        .withAutomaticReconnect(maxAttempts = 1) { 0L }
+                        .onReconnecting { address = url.removeSuffix("/hub") + "/backup" }
+                        .onReconnected { recovered.complete(Unit) }
+                        .build()
+                    try {
+                        failover.start()
+                        assertEquals("/hub", failover.invoke<String>("Endpoint"))
+                        failover.send("Interrupt")
+                        withTimeout(10_000) { recovered.await() }
+                        assertEquals("/backup", failover.invoke<String>("Endpoint"))
+                    } finally { failover.stop() }
+
                     for (binary in listOf(true, false)) {
                         var credentials = 0
                         val hub = HubConnectionBuilder.create(url).withHttpClient(client)

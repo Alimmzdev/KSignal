@@ -5,6 +5,7 @@ builder.Services.AddSignalR().AddMessagePackProtocol();
 var app = builder.Build();
 app.MapGet("/health", () => "ready");
 app.MapHub<InteropHub>("/hub", options => options.AllowStatefulReconnects = true);
+app.MapHub<InteropHub>("/backup");
 app.Run();
 
 public class InteropHub : Hub
@@ -17,6 +18,7 @@ public class InteropHub : Hub
         await Clients.Caller.SendAsync("Number", 2);
         return Context.ConnectionId;
     }
+    public string Endpoint() => Context.GetHttpContext()!.Request.Path.Value!;
     public byte[] EchoBytes(byte[] value) => value;
     public DateTime EchoTime(DateTime value) => value;
     public string Echo(string value) => value;

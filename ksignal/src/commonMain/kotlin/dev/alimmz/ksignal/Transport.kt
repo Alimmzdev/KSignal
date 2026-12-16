@@ -56,7 +56,7 @@ internal fun trustedOrigin(value: String): Url {
     return url
 }
 
-private fun Url.sameOrigin(other: Url) =
+internal fun Url.sameOrigin(other: Url) =
     protocol == other.protocol && host.equals(other.host, ignoreCase = true) && port == other.port
 
 internal data class Destination(val url: Url, val token: String?, val options: SocketOptions) {
@@ -185,4 +185,13 @@ internal suspend fun openTransport(
             refresh()?.takeIf { it.isNotBlank() } else target.token
         open(credential)
     }
+}
+
+/** Only explicit endpoint origins can receive the application's headers and token. */
+internal fun validateEndpoint(base: String, candidate: String, additional: Set<Url>): String {
+    require(candidate.startsWith("https://", true) || candidate.startsWith("http://", true))
+    val url = Url(candidate)
+    require(url.host.isNotBlank() && url.user == null && url.password == null && url.fragment.isEmpty())
+    require(url.sameOrigin(Url(base)) || additional.any { url.sameOrigin(it) })
+    return url.toString()
 }
