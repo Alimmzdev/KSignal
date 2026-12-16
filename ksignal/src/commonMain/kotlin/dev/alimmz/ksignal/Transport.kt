@@ -12,6 +12,7 @@ import kotlinx.serialization.json.*
 
 internal interface Transport {
     val connectionId: String? get() = null
+    suspend fun start(scope: kotlinx.coroutines.CoroutineScope) {}
     suspend fun send(text: String)
     suspend fun read(): String
     val inherentKeepAlive: Boolean get() = false
@@ -129,6 +130,11 @@ internal suspend fun openTransport(
             }
             Json.parseToJsonElement(response.bodyAsText()).jsonObject
         }
+    }
+    if (options.transport == HubTransport.ServerSentEvents) {
+        entering(ConnectionStage.ServerSentEvents)
+        diagnostics.record(LogLevel.Debug, "Opening Server-Sent Events")
+        return ServerSentEventsTransport(client, target, publicId)
     }
     if (options.transport == HubTransport.LongPolling) {
         entering(ConnectionStage.LongPolling)

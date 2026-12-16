@@ -15,7 +15,11 @@ fun main() = runBlocking<Unit> {
     val client = HttpClient(CIO) { install(WebSockets) }
     val hub = HubConnectionBuilder.create(url)
         .withHttpClient(client)
-        .withTransport(if (System.getenv("LONG_POLLING") == "true") HubTransport.LongPolling else HubTransport.WebSockets)
+        .withTransport(when {
+            System.getenv("SSE") == "true" -> HubTransport.ServerSentEvents
+            System.getenv("LONG_POLLING") == "true" -> HubTransport.LongPolling
+            else -> HubTransport.WebSockets
+        })
         .skipNegotiation(System.getenv("SKIP_NEGOTIATION") == "true")
         .withAccessTokenFactory { System.getenv("HUB_TOKEN") }
         .withAutomaticReconnect()

@@ -53,7 +53,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
 
     fun build(): HubConnection {
         val http = requireNotNull(client) { "Supply an HttpClient" }
-        require(!skip || transport == HubTransport.WebSockets) { "Long Polling requires negotiation" }
+        require(!skip || transport == HubTransport.WebSockets) { "Only WebSockets can skip negotiation" }
         val direct = skip
         val factory = token
         val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins)

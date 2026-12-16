@@ -287,9 +287,11 @@ class HubConnection internal constructor(
             var timeoutStage = ConnectionStage.Connect
             try {
                 val frames = Framer()
+                val workerScope = CoroutineScope(currentCoroutineContext())
                 val (socket, messages) = withTimeout(timeoutMs) {
                     val opened = connect { timeoutStage = it }
                     transport = opened
+                    opened.start(workerScope)
                     timeoutStage = ConnectionStage.Handshake
                     diagnostics.record(LogLevel.Debug, "Starting hub handshake")
                     atStage(ConnectionStage.Handshake) {
