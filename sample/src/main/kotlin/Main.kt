@@ -31,6 +31,9 @@ fun main() = runBlocking<Unit> {
         hub.start()
         hub.invoke<Unit>("JoinRoom", room)
         println("Joined room")
+        if (System.getenv("STREAM_DEMO") == "true") {
+            hub.stream<Int>("Counter", 100).take(3).collect { println("Counter: $it") }
+        }
         hub.state.first { it == HubState.Disconnected }
     } finally {
         collector.cancel()

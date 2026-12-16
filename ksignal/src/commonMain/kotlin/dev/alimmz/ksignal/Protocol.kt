@@ -23,8 +23,8 @@ internal class Framer {
     }
 }
 
-internal fun invocation(target: String, args: List<JsonElement>, id: String?) = buildJsonObject {
-    put("type", 1)
+internal fun invocation(target: String, args: List<JsonElement>, id: String?, streaming: Boolean = false) = buildJsonObject {
+    put("type", if (streaming) 4 else 1)
     put("target", target)
     put("arguments", JsonArray(args))
     if (id != null) put("invocationId", id)
@@ -54,3 +54,11 @@ fun interface Logger {
 
 class CompletionException(val serverError: String) : Exception("Hub invocation failed")
 internal class HubClose(val retry: Boolean, val reason: String?) : Exception()
+
+internal fun cancelInvocation(id: String) = buildJsonObject {
+    put("type", 5)
+    put("invocationId", id)
+}.toString()
+
+class StreamBufferOverflowException internal constructor() :
+    Exception("SignalR stream exceeded its 256-item buffer")
