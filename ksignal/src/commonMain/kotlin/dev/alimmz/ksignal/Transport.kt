@@ -29,6 +29,7 @@ internal data class SocketOptions(
     val transport: HubTransport = HubTransport.WebSockets,
     val trustedOrigins: Set<Url> = emptySet(),
     val messagePack: Boolean = false,
+    val replayBytes: Int = 0,
 )
 
 internal fun HttpRequestBuilder.configureSocket(
@@ -98,7 +99,11 @@ internal suspend fun negotiate(
             val endpoint = URLBuilder(target.url).apply { parameters["id"] = id }
             val selected = attempt.select(available)
             return target.copy(url = endpoint.build(), token = token ?: target.token,
-                options = target.options.copy(transport = selected)) to publicId
+                options = target.options.copy(
+                    transport = selected,
+                    replayBytes = if (body["useStatefulReconnect"]?.jsonPrimitive?.booleanOrNull == true)
+                        target.options.replayBytes else 0,
+                )) to publicId
         }
     }
     error("Too many negotiation redirects")
@@ -112,6 +117,7 @@ internal suspend fun openTransport(
     options: SocketOptions,
     diagnostics: DiagnosticLogger,
     attempt: TransportAttempt = TransportAttempt(listOf(options.transport)),
+    refresh: suspend () -> String? = { token },
 ): Transport {
     attempt.stage = ConnectionStage.Connect
     val initial = Destination(Url(url), token, options)
@@ -123,6 +129,7 @@ internal suspend fun openTransport(
             val negotiation = URLBuilder(destination.url).apply {
                 encodedPath = encodedPath.trimEnd('/') + "/negotiate"
                 if (destination.token != null) parameters.remove("access_token")
+                if (options.replayBytes > 0) parameters["useStatefulReconnect"] = "true"
                 parameters["negotiateVersion"] = "1"
             }
             val response = client.post(negotiation.build()) {
@@ -156,15 +163,26 @@ internal suspend fun openTransport(
     endpoint.protocol = if (endpoint.protocol == URLProtocol.HTTPS) URLProtocol.WSS else URLProtocol.WS
     attempt.stage = ConnectionStage.WebSocket
     diagnostics.record(LogLevel.Debug, "Opening WebSocket")
-    val socket = atStage(ConnectionStage.WebSocket) {
-        client.webSocketSession { configureSocket(endpoint.build(), target.options, target.token) }
+    val address = endpoint.build()
+    suspend fun open(credential: String?): Transport {
+        val socket = atStage(ConnectionStage.WebSocket) {
+            client.webSocketSession { configureSocket(address, target.options, credential) }
+        }
+        return object : Transport {
+            override val connectionId = publicId
+            override suspend fun send(text: String) = socket.send(Frame.Text(text))
+            override suspend fun sendBinary(bytes: ByteArray) = socket.send(Frame.Binary(true, bytes))
+            override suspend fun readBytes() = socket.incoming.receive().data
+            override suspend fun read(): String = (socket.incoming.receive() as Frame.Text).readText()
+            override fun shutdown() = socket.cancel()
+        }
     }
-    return object : Transport {
-        override val connectionId = publicId
-        override suspend fun send(text: String) = socket.send(Frame.Text(text))
-        override suspend fun sendBinary(bytes: ByteArray) = socket.send(Frame.Binary(true, bytes))
-        override suspend fun readBytes() = socket.incoming.receive().data
-        override suspend fun read(): String = (socket.incoming.receive() as Frame.Text).readText()
-        override fun shutdown() = socket.cancel()
+    val first = open(target.token)
+    if (target.options.replayBytes == 0) return first
+    return StatefulSession(first, options.messagePack, target.options.replayBytes) {
+        // Keep credentials issued by a redirect scoped to their negotiated origin.
+        val credential = if (target.url.sameOrigin(initial.url) && target.token == token)
+            refresh()?.takeIf { it.isNotBlank() } else target.token
+        open(credential)
     }
 }

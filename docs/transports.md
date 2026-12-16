@@ -110,3 +110,36 @@ val hub = HubConnectionBuilder.create("https://api.example.com/chat")
 On an origin change SignalR Klient drops its previous token and custom headers. It uses the new token from the redirect response if present. Each reconnect starts with the original URL and a fresh call to the token factory.
 
 The allowlist applies to SignalR JSON redirects. HTTP redirects, default headers, cookies and authentication plugins on the injected Ktor client follow that client's configuration. Scope those credentials to trusted hosts and keep request URLs out of logs.
+
+## Stateful reconnect
+
+The [0.12.0 snapshot](./versions#v0120) can resume an existing SignalR session after a short WebSocket interruption. Enable the feature on an ASP.NET Core 8 or later hub.
+
+```csharp
+builder.Services.AddSignalR(options => options.StatefulReconnectBufferSize = 100_000);
+// After builder.Build()
+app.MapHub<ChatHub>("/chat", options => options.AllowStatefulReconnects = true);
+```
+
+Use an injected Ktor client with WebSockets installed. Both JSON and [MessagePack](./messagepack) support recovery.
+
+```kotlin
+val hub = HubConnectionBuilder.create(hubUrl)
+    .withHttpClient(client)
+    .withStatefulReconnect(bufferSizeBytes = 100_000)
+    .withAutomaticReconnect()
+    .onReconnected { invoke<Unit>("JoinRoom", "general") }
+    .build()
+```
+
+Stateful reconnect requires negotiated WebSockets. The builder rejects direct WebSockets, SSE, Long Polling and automatic transport fallback in this mode. If the server declines the negotiation flag, the client uses a normal session.
+
+### What happens during a drop
+
+1. The client enters `Reconnecting` and makes one immediate attempt with the existing connection token. It keeps pending calls and streams alive. Invocation deadlines still apply.
+2. Peers exchange Sequence messages and replay unacknowledged messages. The client drops duplicates and rejects sequence gaps. A successful resume keeps the same connection ID and group membership. Watch `state` for this transition.
+3. If resumption fails, pending calls and streams fail. With automatic reconnect enabled, a new session can start with backoff. Only this full reconnect runs the reconnect callbacks. Rejoin groups in `onReconnected`. The old buffer is never replayed into a fresh session.
+
+The client retains up to 100,000 encoded bytes by default. A call that would exceed the limit raises `ReplayBufferFullException` before sending. Acknowledgements free space. The server has a separate buffer. Acknowledgements track protocol receipt, not completion of application work. Persist a cursor or refresh application state after a full reconnect if gaps matter.
+
+The [integration test](./messagepack#run-the-integration-test) aborts a WebSocket during a hub call and checks ordered events, the original result and a subsequent call for both protocols.

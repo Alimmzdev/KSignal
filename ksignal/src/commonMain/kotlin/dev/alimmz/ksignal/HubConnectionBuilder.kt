@@ -10,6 +10,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
 
     private var client: HttpClient? = null
     private var transport = HubTransport.WebSockets
+    private var replayBytes = 0
     private var messagePack = false
     private var fallback: List<HubTransport>? = null
     private var trustedOrigins = emptySet<Url>()
@@ -52,6 +53,12 @@ class HubConnectionBuilder private constructor(private val url: String) {
 
     fun skipNegotiation(value: Boolean = true) = apply { skip = value }
     fun withAccessTokenFactory(factory: suspend () -> String?) = apply { token = factory }
+    /** Request ASP.NET Core 8+ session recovery over negotiated WebSockets. */
+    fun withStatefulReconnect(bufferSizeBytes: Int = 100_000) = apply {
+        require(bufferSizeBytes > 0)
+        replayBytes = bufferSizeBytes
+    }
+
     fun withAutomaticReconnect(policy: Backoff = Backoff()) = apply { retry = policy }
     fun onReconnected(block: suspend HubConnection.() -> Unit) = apply { hooks.reconnected += block }
     fun onReconnecting(block: suspend HubConnection.(DisconnectInfo) -> Unit) =
@@ -85,9 +92,12 @@ class HubConnectionBuilder private constructor(private val url: String) {
     fun build(): HubConnection {
         val http = requireNotNull(client) { "Supply an HttpClient" }
         require(!skip || (fallback == null && transport == HubTransport.WebSockets)) { "Only WebSockets can skip negotiation" }
+        require(replayBytes == 0 || (!skip && fallback == null && transport == HubTransport.WebSockets)) {
+            "Stateful reconnect requires negotiated WebSockets"
+        }
         val direct = skip
         val factory = token
-        val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins, messagePack)
+        val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins, messagePack, replayBytes)
         val priority = (fallback ?: listOf(transport)).filterNot {
             messagePack && it == HubTransport.ServerSentEvents
         }
@@ -97,7 +107,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
             { attempt ->
                 attempt.stage = ConnectionStage.Authentication
                 val credential = atStage(ConnectionStage.Authentication) { factory()?.takeIf { it.isNotBlank() } }
-                openTransport(http, url, direct, credential, options, diagnosticLogger, attempt)
+                openTransport(http, url, direct, credential, options, diagnosticLogger, attempt, factory)
             },
             retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger,
             invocationTimeoutMs = invocationTimeout, clientResultTimeoutMs = clientResultTimeout,
