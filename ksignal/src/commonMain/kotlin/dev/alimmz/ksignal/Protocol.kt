@@ -28,12 +28,12 @@ internal fun invocation(
     args: List<JsonElement>,
     id: String?,
     streaming: Boolean = false,
-    uploadId: String? = null,
+    uploadIds: List<String> = emptyList(),
 ) = buildJsonObject {
     put("type", if (streaming) 4 else 1)
     put("target", target)
     put("arguments", JsonArray(args))
-    if (uploadId != null) putJsonArray("streamIds") { add(uploadId) }
+    if (uploadIds.isNotEmpty()) putJsonArray("streamIds") { uploadIds.forEach { add(it) } }
     if (id != null) put("invocationId", id)
 }
 

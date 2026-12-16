@@ -6,7 +6,6 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
@@ -139,18 +138,37 @@ class HubConnection internal constructor(
     inline fun <reified T> stream(target: String, first: Any?, vararg rest: Any?): Flow<T> =
         stream<T>(target, arguments(first, rest, messagePack))
 
+    /** Upload one or more flows while collecting results from the same invocation. */
+    inline fun <reified Result> duplex(
+        target: String, first: HubInput, vararg rest: HubInput,
+        args: List<JsonElement> = emptyList(),
+    ): Flow<Result> = streamItems(target, args, listOf(first, *rest)).map { decodeValue<Result>(it) }
+
     @PublishedApi
-    internal fun streamItems(target: String, args: List<JsonElement>): Flow<JsonElement> = flow {
+    internal fun streamItems(
+        target: String, args: List<JsonElement>, inputs: List<HubInput> = emptyList(),
+    ): Flow<JsonElement> = flow {
         val items = Channel<JsonElement>(256)
-        val (socket, id) = lock.withLock {
+        val (socket, id, ids) = lock.withLock {
             val current = active ?: throw ConnectionException()
             val key = (++sequence).toString()
             streams[key] = items
-            current to key
+            Triple(current, key, List(inputs.size) { (++sequence).toString() })
         }
         try {
-            write(socket, invocation(target, args, id, streaming = true))
-            for (item in items) emit(item)
+            write(socket, invocation(target, args, id, streaming = true, uploadIds = ids))
+            if (inputs.isEmpty()) {
+                for (item in items) emit(item)
+            } else {
+                val ended = CompletableDeferred<Unit>()
+                withInputs(socket, inputs, ids, ended) { producers ->
+                    items.invokeOnClose {
+                        ended.complete(Unit)
+                        producers.cancel()
+                    }
+                    for (item in items) emit(item)
+                }
+            }
         } finally {
             withContext(NonCancellable) {
                 // Completion and disconnect already remove their registrations.
@@ -187,7 +205,15 @@ class HubConnection internal constructor(
         items: Flow<Item>,
         args: List<JsonElement> = emptyList(),
     ): Result {
-        val value = call(target, args, items.map { encodeValue<Item>(it) })
+        return upload<Result>(target, hubInput(items), args = args)
+    }
+
+    /** Inputs follow the order of the hub method's streaming parameters. */
+    suspend inline fun <reified Result> upload(
+        target: String, first: HubInput, vararg rest: HubInput,
+        args: List<JsonElement> = emptyList(),
+    ): Result {
+        val value = call(target, args, listOf(first, *rest))
         return if (Result::class == Unit::class) Unit as Result else decodeValue<Result>(value)
     }
 
@@ -219,66 +245,80 @@ class HubConnection internal constructor(
     internal suspend fun call(
         target: String,
         args: List<JsonElement>,
-        upload: Flow<JsonElement>? = null,
+        inputs: List<HubInput> = emptyList(),
     ): JsonElement {
-        val limit = invocationTimeoutMs ?: return callOnce(target, args, upload)
-        return withTimeoutOrNull(limit) { callOnce(target, args, upload) }
+        val limit = invocationTimeoutMs ?: return callOnce(target, args, inputs)
+        return withTimeoutOrNull(limit) { callOnce(target, args, inputs) }
             ?: throw InvocationTimeoutException(limit)
     }
 
-    private suspend fun callOnce(target: String, args: List<JsonElement>, upload: Flow<JsonElement>?): JsonElement {
+    private suspend fun callOnce(target: String, args: List<JsonElement>, inputs: List<HubInput>): JsonElement {
         val reply = CompletableDeferred<JsonElement>()
-        val (socket, id, uploadId) = lock.withLock {
+        val (socket, id, ids) = lock.withLock {
             val current = active ?: throw ConnectionException()
             val key = (++sequence).toString()
             pending[key] = reply
-            Triple(current, key, if (upload != null) (++sequence).toString() else null)
+            Triple(current, key, List(inputs.size) { (++sequence).toString() })
         }
         try {
-            write(socket, invocation(target, args, id, uploadId = uploadId))
-            if (upload == null) return reply.await()
-            return sendUpload(socket, requireNotNull(uploadId), upload, reply)
+            write(socket, invocation(target, args, id, uploadIds = ids))
+            if (inputs.isEmpty()) return reply.await()
+            return withInputs(socket, inputs, ids, reply) { reply.await() }
         } finally {
             withContext(NonCancellable) { lock.withLock { pending.remove(id) } }
         }
     }
 
-    private suspend fun sendUpload(
+    private suspend fun <R> withInputs(
         socket: Transport,
-        streamId: String,
-        items: Flow<JsonElement>,
-        reply: Deferred<JsonElement>,
-    ): JsonElement {
-        var finished = false
+        inputs: List<HubInput>,
+        ids: List<String>,
+        ended: Deferred<*>,
+        receive: suspend (Job) -> R,
+    ): R {
+        val finished = BooleanArray(inputs.size)
         try {
-            return supervisorScope {
-                val sender = async {
-                    items.collect { item ->
-                        currentCoroutineContext().ensureActive()
-                        write(socket, uploadItem(streamId, item))
+            return coroutineScope {
+                val producers = launch {
+                    val group = coroutineContext.job
+                    inputs.forEachIndexed { index, input ->
+                        launch {
+                            val id = ids[index]
+                            try {
+                                input.encode(this@HubConnection).collect { item ->
+                                    ensureActive()
+                                    write(socket, uploadItem(id, item))
+                                    // Let sibling inputs and the reader run on single-threaded targets.
+                                    yield()
+                                }
+                                ensureActive()
+                                write(socket, uploadCompletion(id))
+                                finished[index] = true
+                            } catch (e: CancellationException) {
+                                // A source can cancel itself without cancelling its collector.
+                                if (group.isActive) this@coroutineScope.cancel(e)
+                                throw e
+                            }
+                        }
                     }
-                    write(socket, uploadCompletion(streamId))
-                    finished = true
                 }
-                // The hub can finish before the next emission, even for an infinite Flow.
                 try {
-                    select {
-                        reply.onAwait { it }
-                        sender.onAwait { reply.await() }
-                    }
+                    receive(producers)
                 } finally {
-                    sender.cancel()
+                    producers.cancel()
                 }
             }
         } finally {
-            // The scope has joined the producer. Never forward exception text to the hub.
-            if (!finished && !reply.isCompleted) withContext(NonCancellable) {
-                try {
-                    withTimeoutOrNull(minOf(timeoutMs, 1000L)) {
-                        write(socket, uploadCompletion(streamId, failed = true))
+            // All producers have joined. Use a single cleanup budget for the invocation.
+            if (!ended.isCompleted) withContext(NonCancellable) {
+                withTimeoutOrNull(minOf(timeoutMs, 1000L)) {
+                    ids.forEachIndexed { index, id ->
+                        if (!finished[index]) try {
+                            write(socket, uploadCompletion(id, failed = true))
+                        } catch (_: ConnectionException) {
+                            diagnostics.record(LogLevel.Warning, "Upload cleanup failed")
+                        }
                     }
-                } catch (_: ConnectionException) {
-                    diagnostics.record(LogLevel.Warning, "Upload cleanup failed")
                 }
             }
         }

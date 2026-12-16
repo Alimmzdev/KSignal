@@ -63,6 +63,23 @@ class InteropTest {
                             try {
                                 hub.start()
                                 assertEquals("سلام", hub.invoke<String>("Echo", "سلام"))
+                                val combined = hub.upload<String>(
+                                    "Combine", hubInput(flowOf(1, 2)), hubInput(flowOf("a", "b")),
+                                    args = listOf(hubArg("sum:")),
+                                )
+                                assertEquals("sum:ab3", combined)
+                                // The second input item cannot be sent until the first output arrives.
+                                val received = CompletableDeferred<Unit>()
+                                val numbers = flow {
+                                    emit(1)
+                                    received.await()
+                                    emit(2)
+                                }
+                                val pairs = withTimeout(10_000) {
+                                    hub.duplex<String>("Pair", hubInput(numbers), hubInput(flowOf("a", "b")))
+                                        .onEach { received.complete(Unit) }.toList()
+                                }
+                                assertEquals(listOf("a1", "b2"), pairs)
                                 if (!binary) continue
                                 val bytes = ByteArray(1024) { it.toByte() }
                                 assertContentEquals(bytes, hub.invoke<ByteArray>("EchoBytes", bytes))

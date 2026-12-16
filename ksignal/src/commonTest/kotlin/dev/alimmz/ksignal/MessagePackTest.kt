@@ -29,7 +29,7 @@ class MessagePackTest {
         assertEquals(item, unpack(pack(item)))
         assertEquals(JsonPrimitive(4294967295L), unpack(bytes(0xce,255,255,255,255)))
         for (msg in listOf(uploadItem("2", item), cancelInvocation("2"), uploadCompletion("2", true),
-            invocation("Sum", listOf(item), "1", streaming = true, uploadId = "2"))) {
+            invocation("Sum", listOf(item), "1", streaming = true, uploadIds = listOf("2")))) {
             val reader = HubReader(true)
             assertEquals(msg, reader.feed(handshake + encodeHubMessage(msg)).last())
         }

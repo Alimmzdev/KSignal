@@ -19,6 +19,25 @@ app.Run();
 
 public class ChatHub : Hub
 {
+    public async Task<string> Combine(string prefix, IAsyncEnumerable<int> numbers, IAsyncEnumerable<string> words)
+    {
+        var total = 0;
+        await foreach (var number in numbers) total += number;
+        await foreach (var word in words) prefix += word;
+        return prefix + total;
+    }
+
+    public async IAsyncEnumerable<string> Pair(IAsyncEnumerable<int> numbers, IAsyncEnumerable<string> words,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await using var reader = words.GetAsyncEnumerator(cancellationToken);
+        await foreach (var number in numbers.WithCancellation(cancellationToken))
+        {
+            if (!await reader.MoveNextAsync()) yield break;
+            yield return reader.Current + number;
+        }
+    }
+
     public async IAsyncEnumerable<int> Counter(
         int count,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
@@ -73,6 +92,7 @@ Expect `Server: Welcome to general!` and `Joined room` in either order. Restart 
 | `AUTO_FALLBACK` | Set to `true` in 0.8.0 to try WebSockets, SSE and Long Polling. Overrides the fixed transport flags. Leave `SKIP_NEGOTIATION` unset. |
 | `SSE` | Set to `true` in 0.7.0 for Server-Sent Events. Leave `SKIP_NEGOTIATION` unset. SSE takes precedence over `LONG_POLLING`. |
 | `LONG_POLLING` | Set to `true` in 0.6.0 to use HTTP polling. Leave `SKIP_NEGOTIATION` unset. |
+| `DUPLEX_DEMO` | Set to `true` to upload two flows and stream pairs back in 0.14.0. Expect `sum:ab3`, then `a1` and `b2`. |
 | `UPLOAD_DEMO` | Set to `true` to upload three integers and print `Sum: 6` |
 | `STREAM_DEMO` | Set to `true` to collect the first three Counter items and cancel the stream |
 | `CHAT_ROOM` | Room name, defaults to `general` |
