@@ -1,6 +1,29 @@
 # Transports and redirects
 
-Long Polling and SignalR negotiation redirects require a [local build of 0.6.0](./versions#build-a-snapshot-locally). WebSockets remain the default. KSignal uses the selected transport on every connection attempt.
+Long Polling and SignalR negotiation redirects require a [local build of 0.6.0 or later](./versions#build-a-snapshot-locally). WebSockets remain the default. KSignal uses the selected transport on every connection attempt.
+
+## Server-Sent Events
+
+Available in the [0.7.0 snapshot](./versions#v070). Choose SSE when the hub offers ServerSentEvents with text transfer and your proxy supports streaming responses. Use the HTTP or HTTPS hub URL.
+
+```kotlin
+import dev.alimmz.ksignal.HubConnectionBuilder
+import dev.alimmz.ksignal.HubTransport
+import io.ktor.client.HttpClient
+
+fun createSseHub(client: HttpClient, url: String) =
+    HubConnectionBuilder.create(url)
+        .withHttpClient(client)
+        .withTransport(HubTransport.ServerSentEvents)
+        .withAutomaticReconnect()
+        .build()
+```
+
+Call `start()` and `stop()` as in [Getting Started](./getting-started). Leave negotiation enabled. The Ktor engine must deliver the response incrementally and allow concurrent requests to the hub. No SSE or WebSockets plugin is required for this mode.
+
+KSignal opens a GET with `Accept: text/event-stream`. It sends the handshake, calls and pings through ordered POST requests. Configure `withAccessTokenFactory` for bearer authentication on both methods. For cross-origin browser clients, allow GET, POST, Authorization and Cache-Control in the hub's CORS policy.
+
+Disable proxy buffering. The HTTP response stays open, and the hub's receive timeout still applies. SSE comments do not count as SignalR pings. If the stream ends unexpectedly, automatic reconnect negotiates a new session and asks for a fresh token. Rejoin groups in `onReconnected`. KSignal does not replay events missed during an outage.
 
 ## Long Polling
 
@@ -26,7 +49,7 @@ suspend fun echoOverHttp(client: HttpClient, url: String): String {
 }
 ```
 
-Long Polling requires negotiation. Combining it with `skipNegotiation()` fails at build time. If the server does not offer the requested transport, startup fails during negotiation. Automatic transport fallback and SSE are unavailable.
+Long Polling requires negotiation. Combining it with `skipNegotiation()` fails at build time. If the server does not offer the requested transport, startup fails during negotiation. Automatic transport fallback is unavailable.
 
 The first GET opens the session. KSignal sends messages in ordered POST requests and holds one GET open for incoming data. An empty HTTP 200 starts another poll. HTTP 204 ends the session. Calling `stop()` cancels the pending poll and attempts to delete the session.
 
@@ -36,7 +59,7 @@ Use `withAccessTokenFactory` for bearer authentication. The token is acquired pe
 
 ## Negotiation redirects
 
-A SignalR negotiation response can contain a new hub URL and an access token. KSignal negotiates again at the supplied absolute URL, following at most 100 redirects. This applies to both transports. Direct WebSockets skip this step.
+A SignalR negotiation response can contain a new hub URL and an access token. KSignal negotiates again at the supplied absolute URL, following at most 100 redirects. This applies to all three transports. Direct WebSockets skip this step.
 
 Same-origin redirects retain the current token unless the server supplies a replacement. To permit a move to another origin, specify the exact trusted HTTPS origin, including any non-default port.
 

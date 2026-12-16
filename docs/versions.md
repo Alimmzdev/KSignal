@@ -4,6 +4,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.7.0](#v070) | Server-Sent Events | `0.7.0-SNAPSHOT` | [0eab23b](https://github.com/Alimmzdev/KSignal/tree/0eab23bf26130f11050030e3be572303c8226890) |
 | [0.6.0](#v060) | Long Polling and negotiation redirects | `0.6.0-SNAPSHOT` | [7a6d169](https://github.com/Alimmzdev/KSignal/tree/7a6d16999111b7d4f5d2d54457450501e6c0458f) |
 | [0.5.0](#v050) | Upload a Flow and receive a result | `0.5.0-SNAPSHOT` | [5daea29](https://github.com/Alimmzdev/KSignal/tree/5daea2920347a05bd7e2ea8e509be345208042fb) |
 | [0.4.0](#v040) | Collect a server stream | `0.4.0-SNAPSHOT` | [04f1106](https://github.com/Alimmzdev/KSignal/tree/04f110682a4e4852ef14ce735803600b8753944d) |
@@ -13,12 +14,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try Long Polling, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try SSE, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/KSignal.git
 cd KSignal
-git switch --detach 7a6d16999111b7d4f5d2d54457450501e6c0458f
+git switch --detach 0eab23bf26130f11050030e3be572303c8226890
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -28,13 +29,19 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.6.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.7.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.7.0 · Server-Sent Events {#v070}
+
+Choose `withTransport(HubTransport.ServerSentEvents)` to receive hub messages through a single HTTP response. Keep negotiation enabled. If your code matches the transport or connection stage exhaustively, add `HubTransport.ServerSentEvents` and `ConnectionStage.ServerSentEvents`.
+
+See [SSE setup and timeouts](./transports#server-sent-events) for engine and proxy requirements.
 
 ## 0.6.0 · HTTP transport and redirects {#v060}
 
