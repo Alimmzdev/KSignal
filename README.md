@@ -10,6 +10,7 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another pro
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.13.0 | Local snapshot | [Custom retries and dynamic URLs](docs/transports.md#retry-policies-and-dynamic-urls) |
 | 0.12.0 | Local snapshot | [Stateful reconnect](docs/transports.md#stateful-reconnect) |
 | 0.11.0 | Local snapshot | [MessagePack bytes, timestamps and custom extensions](docs/messagepack.md#native-values) |
 | 0.10.0 | Local snapshot | [MessagePack over WebSockets and Long Polling](docs/messagepack.md) |
@@ -59,11 +60,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.12.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.13.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.12.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.13.0-SNAPSHOT")
 }
 ```
 
@@ -116,6 +117,19 @@ suspend fun listen(
 ## Authentication and diagnostics (since 0.3.0)
 
 Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
+
+## Retry policies (0.13.0 snapshot)
+
+Retry immediately, then after two, ten and thirty seconds. Stop if all four attempts fail.
+
+```kotlin
+val hub = HubConnectionBuilder.create(hubUrl)
+    .withHttpClient(client)
+    .withAutomaticReconnect(RetryPolicy.delays(0, 2_000, 10_000, 30_000))
+    .build()
+```
+
+Use `withAutomaticReconnect(maxAttempts = 4)` for bounded exponential backoff. See [custom policies and endpoint failover](docs/transports.md#retry-policies-and-dynamic-urls) for `withUrlFactory`.
 
 ## Stateful reconnect (0.12.0 snapshot)
 
