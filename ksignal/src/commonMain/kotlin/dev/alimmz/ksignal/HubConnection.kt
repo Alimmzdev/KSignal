@@ -21,7 +21,7 @@ class HubConnection internal constructor(
     private val priority: List<HubTransport> = listOf(HubTransport.WebSockets),
     private val invocationTimeoutMs: Long? = null,
     private val clientResultTimeoutMs: Long? = null,
-    private val messagePack: Boolean = false,
+    @PublishedApi internal val messagePack: Boolean = false,
     private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
     private class Owner(val hub: HubConnection) : AbstractCoroutineContextElement(Key) {
@@ -50,6 +50,22 @@ class HubConnection internal constructor(
 
     @PublishedApi internal val json = Json { ignoreUnknownKeys = true }
 
+    @PublishedApi
+    internal inline fun <reified T> decodeValue(value: JsonElement): T {
+        if (messagePack && (T::class == ByteArray::class || T::class == MessagePackTimestamp::class ||
+                T::class == MessagePackExtension::class)) {
+            if (value === JsonNull && null is T) return null as T
+            return value.specialPayload() as? T ?: error("Unexpected MessagePack value")
+        }
+        return json.decodeFromJsonElement<T>(value)
+    }
+
+    @PublishedApi
+    internal inline fun <reified T> encodeValue(value: T): JsonElement {
+        if (messagePack) specialValue(value)?.let { return it }
+        return json.encodeToJsonElement<T>(value)
+    }
+
     private val results = ResultRegistry()
 
     /** Register one result provider per target. Unit input represents zero arguments. */
@@ -57,7 +73,7 @@ class HubConnection internal constructor(
         target: String, crossinline handler: suspend (A) -> R,
     ): ResultRegistration = onResultArguments<R>(target) { args ->
         val value = if (A::class == Unit::class && args.isEmpty()) Unit as A
-            else json.decodeFromJsonElement<A>(args.single())
+            else decodeValue<A>(args.single())
         handler(value)
     }
 
@@ -65,14 +81,14 @@ class HubConnection internal constructor(
         target: String, crossinline handler: suspend (A, B) -> R,
     ): ResultRegistration = onResultArguments<R>(target) { args ->
         require(args.size == 2)
-        handler(json.decodeFromJsonElement<A>(args[0]), json.decodeFromJsonElement<B>(args[1]))
+        handler(decodeValue<A>(args[0]), decodeValue<B>(args[1]))
     }
 
     inline fun <reified R> onResultArguments(
         target: String, crossinline handler: suspend (JsonArray) -> R,
     ): ResultRegistration = registerResult(target) { args ->
         val value = handler(args)
-        if (R::class == Unit::class && value is Unit) null else json.encodeToJsonElement<R>(value)
+        if (R::class == Unit::class && value is Unit) null else encodeValue<R>(value)
     }
 
     @PublishedApi
@@ -84,13 +100,13 @@ class HubConnection internal constructor(
 
     inline fun <reified T> on(target: String): Flow<T> = onArguments(target).map {
         if (T::class == Unit::class && it.isEmpty()) Unit as T
-        else json.decodeFromJsonElement<T>(it.single())
+        else decodeValue<T>(it.single())
     }
 
     inline fun <reified A, reified B> onPair(target: String): Flow<Pair<A, B>> =
         onArguments(target).map {
             require(it.size == 2) { "Expected two event arguments" }
-            json.decodeFromJsonElement<A>(it[0]) to json.decodeFromJsonElement<B>(it[1])
+            decodeValue<A>(it[0]) to decodeValue<B>(it[1])
         }
 
     /** Register immediately. The supplied scope owns the listener across reconnects. */
@@ -116,10 +132,10 @@ class HubConnection internal constructor(
 
     /** Each collection starts a separate server stream on the current connection. */
     inline fun <reified T> stream(target: String, args: List<JsonElement> = emptyList()): Flow<T> =
-        streamItems(target, args).map { json.decodeFromJsonElement<T>(it) }
+        streamItems(target, args).map { decodeValue<T>(it) }
 
     inline fun <reified T> stream(target: String, first: Any?, vararg rest: Any?): Flow<T> =
-        stream<T>(target, arguments(first, rest))
+        stream<T>(target, arguments(first, rest, messagePack))
 
     @PublishedApi
     internal fun streamItems(target: String, args: List<JsonElement>): Flow<JsonElement> = flow {
@@ -153,14 +169,14 @@ class HubConnection internal constructor(
     }
 
     suspend fun send(target: String, first: Any?, vararg rest: Any?) =
-        send(target, arguments(first, rest))
+        send(target, arguments(first, rest, messagePack))
 
     suspend inline fun <reified T> invoke(target: String, first: Any?, vararg rest: Any?): T =
-        invoke<T>(target, arguments(first, rest))
+        invoke<T>(target, arguments(first, rest, messagePack))
 
     suspend inline fun <reified T> invoke(target: String, args: List<JsonElement> = emptyList()): T {
         val value = call(target, args)
-        return if (T::class == Unit::class) Unit as T else json.decodeFromJsonElement<T>(value)
+        return if (T::class == Unit::class) Unit as T else decodeValue<T>(value)
     }
 
     /** Collect one input stream and await the hub method's result. */
@@ -169,8 +185,8 @@ class HubConnection internal constructor(
         items: Flow<Item>,
         args: List<JsonElement> = emptyList(),
     ): Result {
-        val value = call(target, args, items.map { json.encodeToJsonElement<Item>(it) })
-        return if (Result::class == Unit::class) Unit as Result else json.decodeFromJsonElement<Result>(value)
+        val value = call(target, args, items.map { encodeValue<Item>(it) })
+        return if (Result::class == Unit::class) Unit as Result else decodeValue<Result>(value)
     }
 
     suspend fun send(target: String, args: List<JsonElement> = emptyList()) {

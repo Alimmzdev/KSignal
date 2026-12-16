@@ -8,7 +8,8 @@ internal val pingMessage = buildJsonObject { put("type", 6) }
 
 internal fun encodeHubMessage(message: JsonObject): ByteArray {
     val type = message.getValue("type").jsonPrimitive.int
-    val body = pack(buildJsonArray {
+    val body = Buffer()
+    body.putValue(buildJsonArray {
         add(type)
         if (type in 1..5) {
             addJsonObject {}
@@ -29,20 +30,21 @@ internal fun encodeHubMessage(message: JsonObject): ByteArray {
             5, 6 -> Unit
             else -> error("Unsupported outgoing hub message")
         }
-    })
+    }, 0)
     return Buffer().apply {
-        var length = body.size
+        var length = body.size.toInt()
         while (length >= 128) {
             writeByte((length or 128).toByte())
             length = length ushr 7
         }
         writeByte(length.toByte())
-        write(body)
+        write(body, body.size)
     }.readByteArray()
 }
 
-internal fun decodeHubMessage(bytes: ByteArray): JsonObject = buildJsonObject {
-    val fields = unpack(bytes).jsonArray
+internal fun decodeHubMessage(bytes: ByteArray): JsonObject = decodeFields(unpack(bytes).jsonArray)
+
+private fun decodeFields(fields: JsonArray): JsonObject = buildJsonObject {
     val type = fields.first().jsonPrimitive.int
     put("type", type)
     if (type in 1..5) {
@@ -118,7 +120,7 @@ internal class HubReader(messagePack: Boolean) {
             pending.write(bytes, offset, end)
             offset = end
             if (pending.size == length.toLong()) {
-                add(decodeHubMessage(pending.readByteArray()))
+                add(decodeFields(unpack(pending).jsonArray))
                 length = 0
                 shift = 0
             }

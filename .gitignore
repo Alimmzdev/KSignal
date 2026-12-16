@@ -7,3 +7,6 @@ local.properties
 .env*
 .DS_Store
 node_modules/
+
+/integration/bin/
+/integration/obj/

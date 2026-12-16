@@ -12,7 +12,7 @@ internal fun pack(value: JsonElement): ByteArray = Buffer().apply {
     putValue(value, 0)
 }.readByteArray()
 
-private fun Buffer.byte(n: Int) = writeByte(n.toByte())
+internal fun Buffer.byte(n: Int) = writeByte(n.toByte())
 
 private fun Buffer.length(n: Int, fixed: Int, limit: Int, tag16: Int) {
     when {
@@ -23,7 +23,7 @@ private fun Buffer.length(n: Int, fixed: Int, limit: Int, tag16: Int) {
     }
 }
 
-private fun Buffer.putValue(value: JsonElement, depth: Int) {
+internal fun Buffer.putValue(value: JsonElement, depth: Int) {
     require(depth <= MAX_DEPTH)
     when (value) {
         JsonNull -> byte(0xc0)
@@ -35,8 +35,12 @@ private fun Buffer.putValue(value: JsonElement, depth: Int) {
             }
         }
         is JsonArray -> {
-            length(value.size, 0x90, 16, 0xdc)
-            for (item in value) putValue(item, depth + 1)
+            val special = value.specialPayload()
+            if (special != null) writeSpecial(special)
+            else {
+                length(value.size, 0x90, 16, 0xdc)
+                for (item in value) putValue(item, depth + 1)
+            }
         }
         is JsonPrimitive -> when {
             value.isString -> {
@@ -70,7 +74,10 @@ private fun Buffer.putValue(value: JsonElement, depth: Int) {
 
 internal fun unpack(bytes: ByteArray): JsonElement {
     require(bytes.size in 1..MAX_PACK_SIZE)
-    val buffer = Buffer().apply { write(bytes) }
+    return unpack(Buffer().apply { write(bytes) })
+}
+
+internal fun unpack(buffer: Buffer): JsonElement {
     return buffer.value(0).also { require(buffer.exhausted()) }
 }
 
@@ -97,6 +104,14 @@ private fun Buffer.value(depth: Int): JsonElement {
         in 0xa0..0xbf -> string(tag and 31)
         0xc0 -> JsonNull
         0xc2, 0xc3 -> JsonPrimitive(tag == 0xc3)
+        in 0xc4..0xc6 -> {
+            val n = when (tag) { 0xc4 -> u8(); 0xc5 -> u16(); else -> readInt() }
+            checkNotNull(specialValue(readByteArray(checked(n))))
+        }
+        0xc7 -> readExtension(u8())
+        0xc8 -> readExtension(u16())
+        0xc9 -> readExtension(readInt())
+        in 0xd4..0xd8 -> readExtension(1 shl (tag - 0xd4))
         0xca -> JsonPrimitive(Float.fromBits(readInt()).also { require(it.isFinite()) })
         0xcb -> JsonPrimitive(Double.fromBits(readLong()).also { require(it.isFinite()) })
         0xcc -> JsonPrimitive(u8())
