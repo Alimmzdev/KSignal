@@ -28,6 +28,7 @@ fun main() = runBlocking<Unit> {
         .onClosed { println("Closed: ${it.cause}") }
         .onReconnected { invoke<Unit>("JoinRoom", room) }
         .build()
+    hub.onResult<String, Boolean>("CanJoin") { name -> name.isNotBlank() }
     val collector = launch(start = CoroutineStart.UNDISPATCHED) {
         hub.on<ChatMessage>("MessageReceived").collect {
             println("${it.sender}: ${it.text}")
@@ -44,6 +45,10 @@ fun main() = runBlocking<Unit> {
         if (System.getenv("UPLOAD_DEMO") == "true") {
             val sum = hub.upload<Int, Int>("Sum", flowOf(1, 2, 3))
             println("Sum: $sum")
+        }
+        if (System.getenv("CLIENT_RESULTS_DEMO") == "true") {
+            val accepted = withTimeout(10000) { hub.invoke<Boolean>("CheckRoom", room) }
+            println("Client result: $accepted")
         }
         hub.state.first { it == HubState.Disconnected }
     } finally {

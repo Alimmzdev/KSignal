@@ -38,6 +38,10 @@ public class ChatHub : Hub
         return total;
     }
 
+    public Task<bool> CheckRoom(string room) =>
+        Clients.Client(Context.ConnectionId).InvokeAsync<bool>(
+            "CanJoin", room, Context.ConnectionAborted);
+
     public string Echo(string text) => text;
 
     public async Task JoinRoom(string room)
@@ -64,6 +68,7 @@ Expect `Server: Welcome to general!` and `Joined room` in either order. Restart 
 | Environment variable | Purpose |
 | --- | --- |
 | `HUB_URL` | Required HTTP or HTTPS hub URL |
+| `CLIENT_RESULTS_DEMO` | Set to `true` in 0.9.0 to have the hub call CanJoin on the client and return its reply. Requires ASP.NET Core 7 or later. |
 | `AUTO_FALLBACK` | Set to `true` in 0.8.0 to try WebSockets, SSE and Long Polling. Overrides the fixed transport flags. Leave `SKIP_NEGOTIATION` unset. |
 | `SSE` | Set to `true` in 0.7.0 for Server-Sent Events. Leave `SKIP_NEGOTIATION` unset. SSE takes precedence over `LONG_POLLING`. |
 | `LONG_POLLING` | Set to `true` in 0.6.0 to use HTTP polling. Leave `SKIP_NEGOTIATION` unset. |

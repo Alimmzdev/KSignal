@@ -21,6 +21,8 @@ class HubConnectionBuilder private constructor(private val url: String) {
     private var headers = emptyMap<String, String>()
     private var webSocketHeaders = emptyMap<String, String>()
     private var authentication = WebSocketAuthentication.Query
+    private var invocationTimeout: Long? = null
+    private var clientResultTimeout: Long? = null
     private var ping = 15000L
     private var timeout = 30000L
 
@@ -58,6 +60,18 @@ class HubConnectionBuilder private constructor(private val url: String) {
     fun withWebSocketHeaders(values: Map<String, String>) = apply { webSocketHeaders = values.toMap() }
     fun withWebSocketAuthentication(value: WebSocketAuthentication) = apply { authentication = value }
 
+    /** Total deadline for an outgoing invoke or upload, disabled by default. */
+    fun withInvocationTimeout(timeoutMs: Long) = apply {
+        require(timeoutMs > 0)
+        invocationTimeout = timeoutMs
+    }
+
+    /** Time allowed for an incoming result handler, disabled by default. */
+    fun withClientResultTimeout(timeoutMs: Long) = apply {
+        require(timeoutMs > 0)
+        clientResultTimeout = timeoutMs
+    }
+
     fun withKeepAlive(pingMs: Long, serverTimeoutMs: Long) = apply {
         require(pingMs > 0 && serverTimeoutMs > pingMs)
         ping = pingMs
@@ -78,6 +92,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
                 openTransport(http, url, direct, credential, options, diagnosticLogger, attempt)
             },
             retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger,
+            invocationTimeoutMs = invocationTimeout, clientResultTimeoutMs = clientResultTimeout,
             priority = fallback ?: listOf(transport),
         )
     }
