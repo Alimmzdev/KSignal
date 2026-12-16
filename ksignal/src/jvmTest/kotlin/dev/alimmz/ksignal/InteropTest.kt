@@ -5,7 +5,7 @@ import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.websocket.WebSockets
 import kotlin.test.*
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.*
 
 class InteropTest {
     @Test fun aspNetCore() {
@@ -14,6 +14,29 @@ class InteropTest {
             withTimeout(60_000) {
                 val client = HttpClient(CIO) { install(WebSockets) }
                 try {
+                    for (binary in listOf(true, false)) {
+                        var credentials = 0
+                        val hub = HubConnectionBuilder.create(url).withHttpClient(client)
+                            .withAccessTokenFactory {
+                                // Let the server finish Interrupt while the socket is down.
+                                if (++credentials > 1) delay(350)
+                                null
+                            }
+                            .withStatefulReconnect()
+                            .apply { if (binary) withMessagePack() }.build()
+                        try {
+                            hub.start()
+                            val id = assertNotNull(hub.connectionId)
+                            val events = async(start = CoroutineStart.UNDISPATCHED) {
+                                hub.on<Int>("Number").take(2).toList()
+                            }
+                            assertEquals(id, hub.invoke<String>("Interrupt"))
+                            assertEquals(listOf(1, 2), events.await())
+                            assertEquals(2, credentials)
+                            assertEquals(id, hub.connectionId)
+                            assertEquals("ok", hub.invoke<String>("Echo", "ok"))
+                        } finally { hub.stop() }
+                    }
                     for (transport in listOf(HubTransport.WebSockets, HubTransport.LongPolling)) {
                         for (binary in listOf(true, false)) {
                             val hub = HubConnectionBuilder.create(url)

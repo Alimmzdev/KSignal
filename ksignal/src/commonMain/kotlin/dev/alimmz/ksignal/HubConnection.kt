@@ -194,9 +194,12 @@ class HubConnection internal constructor(
         write(socket, invocation(target, args, null))
     }
 
-    private suspend fun write(socket: Transport, message: JsonObject) = transmit(socket) {
-        if (messagePack) socket.sendBinary(encodeHubMessage(message))
-        else socket.send(message.toString() + RS)
+    private suspend fun write(socket: Transport, message: JsonObject) {
+        if (socket is StatefulSession) return socket.write(message)
+        transmit(socket) {
+            if (messagePack) socket.sendBinary(encodeHubMessage(message))
+            else socket.send(message.toString() + RS)
+        }
     }
 
     private suspend fun transmit(socket: Transport, send: suspend () -> Unit) {
@@ -363,7 +366,9 @@ class HubConnection internal constructor(
                     opening.stage = ConnectionStage.Handshake
                     diagnostics.record(LogLevel.Debug, "Starting hub handshake")
                     atStage(ConnectionStage.Handshake) {
-                        transmit(opened) { opened.send((if (messagePack) PACK_HANDSHAKE else HANDSHAKE) + RS) }
+                        val protocol = if (messagePack) "messagepack" else "json"
+                        val version = if (opened is StatefulSession) 2 else 1
+                        transmit(opened) { opened.send("""{"protocol":"$protocol","version":$version}""" + RS) }
                         var batch = emptyList<JsonObject>()
                         while (batch.isEmpty()) batch = frames.read(opened)
                         val response = batch.first()
@@ -472,18 +477,22 @@ class HubConnection internal constructor(
         if (resumed) launch {
             hooks.reconnected.notifyEach(logger) { it(this@HubConnection) }
         }
+        val session = socket as? StatefulSession
+        var reader = frames
         var batch = initial
         while (isActive) {
             for (obj in batch) {
-                when (obj.getValue("type").jsonPrimitive.int) {
+                if (session != null && !session.accept(obj)) continue
+                val type = obj.getValue("type").jsonPrimitive.int
+                when (type) {
                     1 -> {
                         obj["invocationId"]?.jsonPrimitive?.contentOrNull?.let { requests.dispatch(it, obj) }
                         check(queue.trySend(obj).isSuccess)
                     }
                     2 -> {
                         val id = obj.getValue("invocationId").jsonPrimitive.content
-                        val items = lock.withLock { streams[id] } ?: continue
-                        if (items.trySend(obj.getValue("item")).isFailure) {
+                        val items = lock.withLock { streams[id] }
+                        if (items != null && items.trySend(obj.getValue("item")).isFailure) {
                             // A slow stream must never block unrelated completions or pings.
                             if (lock.withLock { streams.remove(id) != null }) {
                                 items.close(StreamBufferOverflowException())
@@ -506,11 +515,36 @@ class HubConnection internal constructor(
                         obj["error"]?.jsonPrimitive?.contentOrNull
                     )
                 }
+                if (type in 1..5) session?.acknowledge()
             }
-            batch = if (socket.inherentKeepAlive) frames.read(socket) else withTimeout(timeoutMs) {
-                var next = emptyList<JsonObject>()
-                while (next.isEmpty()) next = frames.read(socket)
-                next
+            batch = try {
+                if (socket.inherentKeepAlive) reader.read(socket) else withTimeout(timeoutMs) {
+                    var next = emptyList<JsonObject>()
+                    while (next.isEmpty()) next = reader.read(socket)
+                    next
+                }
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                if (session == null || e is HubClose) throw e
+                status.value = HubState.Reconnecting
+                diagnostics.record(LogLevel.Info, "Resuming WebSocket session")
+                reader = HubReader(messagePack, handshake = false)
+                val replay = withTimeout(timeoutMs) {
+                    session.recover()
+                    var messages = emptyList<JsonObject>()
+                    while (messages.isEmpty()) messages = reader.read(socket)
+                    val first = messages.first()
+                    if (first["type"]?.jsonPrimitive?.int == 7) {
+                        throw HubClose(first["allowReconnect"]?.jsonPrimitive?.booleanOrNull == true,
+                            first["error"]?.jsonPrimitive?.contentOrNull)
+                    }
+                    check(first.getValue("type").jsonPrimitive.int == 9)
+                    session.accept(first)
+                    messages.drop(1)
+                }
+                currentCoroutineContext().ensureActive()
+                status.value = HubState.Connected
+                replay
             }
         }
     }

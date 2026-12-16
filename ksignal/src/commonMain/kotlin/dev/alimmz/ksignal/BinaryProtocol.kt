@@ -28,6 +28,7 @@ internal fun encodeHubMessage(message: JsonObject): ByteArray {
                 else -> add(2)
             }
             5, 6 -> Unit
+            8, 9 -> add(message.getValue("sequenceId"))
             else -> error("Unsupported outgoing hub message")
         }
     }, 0)
@@ -71,6 +72,7 @@ private fun decodeFields(fields: JsonArray): JsonObject = buildJsonObject {
             3 -> put("result", fields[4])
             else -> error("Invalid completion kind")
         }
+        8, 9 -> put("sequenceId", fields[1])
         7 -> {
             put("error", fields[1])
             fields.getOrNull(2)?.let { put("allowReconnect", it) }
@@ -79,10 +81,9 @@ private fun decodeFields(fields: JsonArray): JsonObject = buildJsonObject {
 }
 
 /** Per-connection parser. The JSON handshake may share a read with the first binary message. */
-internal class HubReader(messagePack: Boolean) {
+internal class HubReader(messagePack: Boolean, private var handshake: Boolean = true) {
     private val text = if (messagePack) null else Framer()
     private val pending = Buffer()
-    private var handshake = true
     private var length = 0
     private var shift = 0
 
