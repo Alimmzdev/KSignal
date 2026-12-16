@@ -10,6 +10,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
 
     private var client: HttpClient? = null
     private var transport = HubTransport.WebSockets
+    private var messagePack = false
     private var fallback: List<HubTransport>? = null
     private var trustedOrigins = emptySet<Url>()
     private var skip = false
@@ -27,6 +28,9 @@ class HubConnectionBuilder private constructor(private val url: String) {
     private var timeout = 30000L
 
     fun withHttpClient(value: HttpClient) = apply { client = value }
+    /** Use SignalR MessagePack v1 over binary-capable transports. */
+    fun withMessagePack() = apply { messagePack = true }
+
     fun withTransport(value: HubTransport) = apply {
         transport = value
         fallback = null
@@ -83,7 +87,11 @@ class HubConnectionBuilder private constructor(private val url: String) {
         require(!skip || (fallback == null && transport == HubTransport.WebSockets)) { "Only WebSockets can skip negotiation" }
         val direct = skip
         val factory = token
-        val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins)
+        val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins, messagePack)
+        val priority = (fallback ?: listOf(transport)).filterNot {
+            messagePack && it == HubTransport.ServerSentEvents
+        }
+        require(priority.isNotEmpty()) { "MessagePack requires WebSockets or Long Polling" }
         val diagnosticLogger = diagnostics
         return HubConnection(
             { attempt ->
@@ -93,7 +101,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
             },
             retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger,
             invocationTimeoutMs = invocationTimeout, clientResultTimeoutMs = clientResultTimeout,
-            priority = fallback ?: listOf(transport),
+            priority = priority, messagePack = messagePack,
         )
     }
 }

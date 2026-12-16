@@ -21,6 +21,7 @@ class HubConnection internal constructor(
     private val priority: List<HubTransport> = listOf(HubTransport.WebSockets),
     private val invocationTimeoutMs: Long? = null,
     private val clientResultTimeoutMs: Long? = null,
+    private val messagePack: Boolean = false,
     private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
     private class Owner(val hub: HubConnection) : AbstractCoroutineContextElement(Key) {
@@ -177,9 +178,14 @@ class HubConnection internal constructor(
         write(socket, invocation(target, args, null))
     }
 
-    private suspend fun write(socket: Transport, text: String) {
+    private suspend fun write(socket: Transport, message: JsonObject) = transmit(socket) {
+        if (messagePack) socket.sendBinary(encodeHubMessage(message))
+        else socket.send(message.toString() + RS)
+    }
+
+    private suspend fun transmit(socket: Transport, send: suspend () -> Unit) {
         try {
-            socket.send(text + RS)
+            send()
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             socket.shutdown()
@@ -332,7 +338,7 @@ class HubConnection internal constructor(
             val opening = TransportAttempt(candidates)
             var established = false
             try {
-                val frames = Framer()
+                val frames = HubReader(messagePack)
                 val workerScope = CoroutineScope(currentCoroutineContext())
                 val (socket, messages) = withTimeout(timeoutMs) {
                     val opened = connect(opening)
@@ -341,10 +347,10 @@ class HubConnection internal constructor(
                     opening.stage = ConnectionStage.Handshake
                     diagnostics.record(LogLevel.Debug, "Starting hub handshake")
                     atStage(ConnectionStage.Handshake) {
-                        write(opened, HANDSHAKE)
-                        var batch = emptyList<String>()
-                        while (batch.isEmpty()) batch = frames.feed(opened.read())
-                        val response = json.parseToJsonElement(batch.first()).jsonObject
+                        transmit(opened) { opened.send((if (messagePack) PACK_HANDSHAKE else HANDSHAKE) + RS) }
+                        var batch = emptyList<JsonObject>()
+                        while (batch.isEmpty()) batch = frames.read(opened)
+                        val response = batch.first()
                         if ("error" in response) {
                             throw ConnectionStageException(
                                 ConnectionStage.Handshake,
@@ -435,7 +441,7 @@ class HubConnection internal constructor(
     }
 
     private suspend fun listen(
-        socket: Transport, frames: Framer, initial: List<String>, resumed: Boolean,
+        socket: Transport, frames: HubReader, initial: List<JsonObject>, resumed: Boolean,
     ): Unit = coroutineScope {
         // Keep the reader free to resolve calls made by event collectors.
         val requests = ClientRequests(this, results, clientResultTimeoutMs) { write(socket, it) }
@@ -444,7 +450,7 @@ class HubConnection internal constructor(
         if (!socket.inherentKeepAlive) launch {
             while (isActive) {
                 delay(pingMs)
-                write(socket, PING)
+                write(socket, pingMessage)
             }
         }
         if (resumed) launch {
@@ -452,8 +458,7 @@ class HubConnection internal constructor(
         }
         var batch = initial
         while (isActive) {
-            for (message in batch) {
-                val obj = json.parseToJsonElement(message).jsonObject
+            for (obj in batch) {
                 when (obj.getValue("type").jsonPrimitive.int) {
                     1 -> {
                         obj["invocationId"]?.jsonPrimitive?.contentOrNull?.let { requests.dispatch(it, obj) }
@@ -486,9 +491,9 @@ class HubConnection internal constructor(
                     )
                 }
             }
-            batch = if (socket.inherentKeepAlive) frames.feed(socket.read()) else withTimeout(timeoutMs) {
-                var next = emptyList<String>()
-                while (next.isEmpty()) next = frames.feed(socket.read())
+            batch = if (socket.inherentKeepAlive) frames.read(socket) else withTimeout(timeoutMs) {
+                var next = emptyList<JsonObject>()
+                while (next.isEmpty()) next = frames.read(socket)
                 next
             }
         }

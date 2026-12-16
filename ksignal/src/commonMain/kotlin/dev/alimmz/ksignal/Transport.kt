@@ -14,6 +14,8 @@ internal interface Transport {
     val connectionId: String? get() = null
     suspend fun start(scope: kotlinx.coroutines.CoroutineScope) {}
     suspend fun send(text: String)
+    suspend fun sendBinary(bytes: ByteArray) { error("Binary transfer unavailable") }
+    suspend fun readBytes(): ByteArray = error("Binary transfer unavailable")
     suspend fun read(): String
     val inherentKeepAlive: Boolean get() = false
     fun shutdown()
@@ -26,6 +28,7 @@ internal data class SocketOptions(
     val authentication: WebSocketAuthentication = WebSocketAuthentication.Query,
     val transport: HubTransport = HubTransport.WebSockets,
     val trustedOrigins: Set<Url> = emptySet(),
+    val messagePack: Boolean = false,
 )
 
 internal fun HttpRequestBuilder.configureSocket(
@@ -83,10 +86,11 @@ internal suspend fun negotiate(
             check(hop < 100)
             target = target.redirect(location, token)
         } else {
+            val format = JsonPrimitive(if (target.options.messagePack) "Binary" else "Text")
             val available = body.getValue("availableTransports").jsonArray.mapNotNull { entry ->
                 val name = entry.jsonObject["transport"]?.jsonPrimitive?.content
                 val kind = HubTransport.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
-                kind.takeIf { JsonPrimitive("Text") in entry.jsonObject.getValue("transferFormats").jsonArray }
+                kind.takeIf { format in entry.jsonObject.getValue("transferFormats").jsonArray }
             }
             val publicId = body["connectionId"]?.jsonPrimitive?.contentOrNull
             val id = body["connectionToken"]?.jsonPrimitive?.contentOrNull ?: publicId
@@ -158,6 +162,8 @@ internal suspend fun openTransport(
     return object : Transport {
         override val connectionId = publicId
         override suspend fun send(text: String) = socket.send(Frame.Text(text))
+        override suspend fun sendBinary(bytes: ByteArray) = socket.send(Frame.Binary(true, bytes))
+        override suspend fun readBytes() = socket.incoming.receive().data
         override suspend fun read(): String = (socket.incoming.receive() as Frame.Text).readText()
         override fun shutdown() = socket.cancel()
     }

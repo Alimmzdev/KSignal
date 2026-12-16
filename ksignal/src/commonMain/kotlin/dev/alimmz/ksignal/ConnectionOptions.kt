@@ -19,7 +19,7 @@ internal class TransportAttempt(val candidates: List<HubTransport>) {
 
     fun select(available: List<HubTransport>): HubTransport {
         val supported = candidates.filter { it in available }
-        val choice = checkNotNull(supported.firstOrNull()) { "No compatible text transport" }
+        val choice = checkNotNull(supported.firstOrNull()) { "No compatible transport" }
         selected = choice
         remaining = supported.drop(1)
         return choice

@@ -25,13 +25,15 @@ internal abstract class HttpTransport(
         }
     }
 
-    override suspend fun send(text: String) = writes.withLock {
+    override suspend fun send(text: String) = post(ContentType.Text.Plain, text)
+
+    protected suspend fun post(type: ContentType, body: Any) = writes.withLock {
         check(!stopped.value)
         atStage(ConnectionStage.Send) {
             val response = client.post(target.url) {
                 configure()
-                contentType(ContentType.Text.Plain)
-                setBody(text)
+                contentType(type)
+                setBody(body)
             }
             if (!response.status.isSuccess()) {
                 throw ConnectionStageException(ConnectionStage.Send, response.status.value)
