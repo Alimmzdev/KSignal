@@ -10,6 +10,7 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another pro
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.11.0 | Local snapshot | [MessagePack bytes, timestamps and custom extensions](docs/messagepack.md#native-values) |
 | 0.10.0 | Local snapshot | [MessagePack over WebSockets and Long Polling](docs/messagepack.md) |
 | 0.9.0 | Local snapshot | [Client results and invocation deadlines](docs/client-results.md) |
 | 0.8.0 | Local snapshot | [Automatic fallback and transport status](docs/transports.md#automatic-fallback) |
@@ -57,11 +58,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.10.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.11.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.10.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.11.0-SNAPSHOT")
 }
 ```
 
@@ -125,6 +126,12 @@ val hub = HubConnectionBuilder.create(hubUrl)
     .withMessagePack()
     .withAutomaticTransportFallback()
     .build()
+```
+
+With 0.11.0, a connected MessagePack hub can round-trip a .NET `byte[]` directly.
+
+```kotlin
+val bytes = hub.invoke<ByteArray>("EchoBytes", byteArrayOf(0, 1, -1))
 ```
 
 JSON stays the default. MessagePack fallback skips SSE. See [server setup and supported payloads](docs/messagepack.md).

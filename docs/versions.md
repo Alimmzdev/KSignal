@@ -6,6 +6,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.11.0](#v0110) | Native MessagePack values | `0.11.0-SNAPSHOT` | [696feb0](https://github.com/Alimmzdev/SignalR-Klient/tree/696feb029f897d10c37ed027f35c98065debb9b3) |
 | [0.10.0](#v0100) | MessagePack | `0.10.0-SNAPSHOT` | [2348b0c](https://github.com/Alimmzdev/SignalR-Klient/tree/2348b0c48ebc00a333777ca8b2272978fa10c1a6) |
 | [0.9.0](#v090) | Client results and invocation deadlines | `0.9.0-SNAPSHOT` | [a354027](https://github.com/Alimmzdev/SignalR-Klient/tree/a354027951f392cbaa598c0989549e2bfe03eafb) |
 | [0.8.0](#v080) | Automatic transport fallback | `0.8.0-SNAPSHOT` | [f546144](https://github.com/Alimmzdev/SignalR-Klient/tree/f54614491c59b13e212a7aa6dfbf91e0b968b63e) |
@@ -24,7 +25,7 @@ Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xc
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git
 cd SignalR-Klient
-git switch --detach 2348b0c48ebc00a333777ca8b2272978fa10c1a6
+git switch --detach 696feb029f897d10c37ed027f35c98065debb9b3
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -34,13 +35,17 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.10.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.11.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.11.0 · Native MessagePack values {#v0110}
+
+Use `ByteArray`, `MessagePackTimestamp` and `MessagePackExtension` directly with [MessagePack](./messagepack#native-values). The codec now reads from the framing buffer and transfers encoded segments without creating intermediate full-body byte arrays. CI runs both protocols against ASP.NET Core 8.
 
 ## 0.10.0 · MessagePack {#v0100}
 
