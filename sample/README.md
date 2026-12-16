@@ -64,6 +64,7 @@ Expect `Server: Welcome to general!` and `Joined room` in either order. Restart 
 | Environment variable | Purpose |
 | --- | --- |
 | `HUB_URL` | Required HTTP or HTTPS hub URL |
+| `AUTO_FALLBACK` | Set to `true` in 0.8.0 to try WebSockets, SSE and Long Polling. Overrides the fixed transport flags. Leave `SKIP_NEGOTIATION` unset. |
 | `SSE` | Set to `true` in 0.7.0 for Server-Sent Events. Leave `SKIP_NEGOTIATION` unset. SSE takes precedence over `LONG_POLLING`. |
 | `LONG_POLLING` | Set to `true` in 0.6.0 to use HTTP polling. Leave `SKIP_NEGOTIATION` unset. |
 | `UPLOAD_DEMO` | Set to `true` to upload three integers and print `Sum: 6` |

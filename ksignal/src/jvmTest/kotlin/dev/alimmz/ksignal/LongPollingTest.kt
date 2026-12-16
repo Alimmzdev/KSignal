@@ -117,7 +117,7 @@ class LongPollingTest {
         try {
             HttpClient(CIO).use { client ->
                 val connection = openTransport(client, "$origin/hub", false, "first",
-                    SocketOptions(transport = HubTransport.LongPolling), DiagnosticLogger { _, _ -> }) {}
+                    SocketOptions(transport = HubTransport.LongPolling), DiagnosticLogger { _, _ -> })
                 try {
                     assertEquals("public", connection.connectionId)
                     connection.send("test")

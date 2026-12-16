@@ -236,7 +236,7 @@ class HubTest {
     @Test fun startupTimeoutReportsCurrentStage() = runTest {
         for (stage in listOf(ConnectionStage.Authentication, ConnectionStage.Negotiation, ConnectionStage.WebSocket)) {
             val hub = HubConnection(
-                { entering -> entering(stage); awaitCancellation() },
+                { attempt -> attempt.stage = stage; awaitCancellation() },
                 dispatcher = StandardTestDispatcher(testScheduler),
             )
             val failure = assertFailsWith<ConnectionTimeoutException> { hub.start() }

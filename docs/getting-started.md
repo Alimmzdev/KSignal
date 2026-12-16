@@ -59,7 +59,7 @@ Use `withNegotiationHeaders(mapOf(...))` for the HTTP negotiation request and
 replaces any `access_token` in the hub URL and any `Authorization` header
 configured through the builder. Negotiation uses a bearer header. WebSockets
 send the token using the selected mode. A token returned by successful
-negotiation applies only to the current attempt. For SSE, Long Polling and redirect settings, see [Transports and redirects](./transports).
+negotiation applies only to the current attempt. For automatic fallback, SSE, Long Polling and redirect settings, see [Transports and redirects](./transports).
 
 Catch `ConnectionStageException` to inspect the stage and available HTTP status,
 or `ConnectionTimeoutException` for a connection or receive timeout. The

@@ -8,6 +8,7 @@ A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub 
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.8.0 | Local snapshot | [Automatic fallback and transport status](docs/transports.md#automatic-fallback) |
 | 0.7.0 | Local snapshot | [Server-Sent Events](docs/transports.md#server-sent-events) |
 | 0.6.0 | Local snapshot | [Long Polling and negotiation redirects](docs/transports.md) |
 | 0.5.0 | Local snapshot | `upload<Item, Result>` sends a Flow to the hub and awaits its result |
@@ -52,11 +53,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.7.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.8.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.7.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.8.0-SNAPSHOT")
 }
 ```
 
@@ -110,7 +111,24 @@ suspend fun listen(
 
 Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
 
-## Server-Sent Events (0.7.0 snapshot)
+## Automatic transport fallback (0.8.0 snapshot)
+
+If a proxy blocks WebSocket upgrades, let KSignal try SSE and then Long Polling. Only transports advertised by the hub with text support are eligible.
+
+```kotlin
+val hub = HubConnectionBuilder.create(url)
+    .withHttpClient(client)
+    .withAutomaticTransportFallback()
+    .withAutomaticReconnect()
+    .build()
+
+hub.start()
+println(hub.activeTransport.value)
+```
+
+Keep negotiation enabled. Each reconnect starts from the highest priority again. See [custom priorities and failure reporting](docs/transports.md#automatic-fallback). Set `AUTO_FALLBACK=true` in the JVM sample to try it.
+
+## Server-Sent Events (since 0.7.0)
 
 Use SSE when a proxy allows streaming HTTP responses and blocks WebSocket upgrades.
 
@@ -205,7 +223,7 @@ When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 - `on<T>` decodes a single event argument in order with no replay. Collectors belong to the calling scope. Messages are limited to 1,048,576 UTF-16 code units. A backlog above 256 queued events closes the connection to avoid unbounded memory use.
 - `state` is a StateFlow of Disconnected, Connecting, Connected, Reconnecting and Disconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.
 - `withKeepAlive(15000, 30000)` sets the default ping interval and inbound timeout in milliseconds. For WebSockets and SSE the server must also send keepalives. Long Polling uses a separate 120-second poll deadline. The logger is silent unless configured with `withLogger`.
-- JSON protocol v1 supports invocation, completion, ping and close. The snapshot supports streaming in both directions. Client results, MessagePack and automatic transport fallback are outside this preview.
+- JSON protocol v1 supports invocation, completion, ping and close. The snapshot supports streaming in both directions. Client results and MessagePack are outside this preview.
 
 ## Development
 

@@ -7,5 +7,5 @@ plugins {
 
 allprojects {
     group = "dev.alimmz"
-    version = providers.gradleProperty("releaseVersion").getOrElse("0.7.0-SNAPSHOT")
+    version = providers.gradleProperty("releaseVersion").getOrElse("0.8.0-SNAPSHOT")
 }

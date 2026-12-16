@@ -11,13 +11,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 
 class HubConnection internal constructor(
-    private val connect: suspend ((ConnectionStage) -> Unit) -> Transport,
+    private val connect: suspend (TransportAttempt) -> Transport,
     private val retry: Backoff? = null,
     private val logger: Logger = Logger {},
     private val pingMs: Long = 15000,
     private val timeoutMs: Long = 30000,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val hooks: Lifecycle = Lifecycle(),
+    private val priority: List<HubTransport> = listOf(HubTransport.WebSockets),
     private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
     private class Owner(val hub: HubConnection) : AbstractCoroutineContextElement(Key) {
@@ -27,6 +28,12 @@ class HubConnection internal constructor(
     private val lock = Mutex()
     private val status = MutableStateFlow(HubState.Disconnected)
     val state = status.asStateFlow()
+    private val selectedTransport = MutableStateFlow<HubTransport?>(null)
+    /** The transport that completed the handshake, or null outside an active session. */
+    val activeTransport = selectedTransport.asStateFlow()
+    private val failures = MutableStateFlow<List<TransportFailure>>(emptyList())
+    /** Startup failures in the latest connection or reconnection round, in priority order. */
+    val transportFailures = failures.asStateFlow()
     private val negotiatedId = MutableStateFlow<String?>(null)
     val connectionId: String? get() = negotiatedId.value
     val connectionIds = negotiatedId.asStateFlow()
@@ -279,20 +286,23 @@ class HubConnection internal constructor(
 
     private suspend fun runAttempts(ready: CompletableDeferred<Unit>, report: (DisconnectInfo) -> Unit) {
         var attempt = 0
+        var candidates = priority
         var lastId: String? = null
         while (currentCoroutineContext().isActive) {
             var transport: Transport? = null
             var pendingError: ConnectionException = ConnectionException()
             val failure: DisconnectInfo
-            var timeoutStage = ConnectionStage.Connect
+            if (candidates == priority) failures.value = emptyList()
+            val opening = TransportAttempt(candidates)
+            var established = false
             try {
                 val frames = Framer()
                 val workerScope = CoroutineScope(currentCoroutineContext())
                 val (socket, messages) = withTimeout(timeoutMs) {
-                    val opened = connect { timeoutStage = it }
+                    val opened = connect(opening)
                     transport = opened
                     opened.start(workerScope)
-                    timeoutStage = ConnectionStage.Handshake
+                    opening.stage = ConnectionStage.Handshake
                     diagnostics.record(LogLevel.Debug, "Starting hub handshake")
                     atStage(ConnectionStage.Handshake) {
                         write(opened, HANDSHAKE)
@@ -312,6 +322,8 @@ class HubConnection internal constructor(
                 lock.withLock {
                     currentCoroutineContext().ensureActive()
                     active = socket
+                    established = true
+                    selectedTransport.value = opening.selected ?: candidates.first()
                     lastId = socket.connectionId
                     negotiatedId.value = lastId
                     report(DisconnectInfo(DisconnectCause.Stopped, lastId))
@@ -319,16 +331,29 @@ class HubConnection internal constructor(
                 }
                 attempt = 0
                 diagnostics.record(LogLevel.Info, "Hub connected")
-                timeoutStage = ConnectionStage.Receive
+                opening.stage = ConnectionStage.Receive
                 val resumed = !ready.complete(Unit)
                 listen(socket, frames, messages, resumed)
                 return
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 val error = when (e) {
-                    is TimeoutCancellationException -> ConnectionTimeoutException(timeoutStage)
+                    is TimeoutCancellationException -> ConnectionTimeoutException(opening.stage)
                     is ConnectionException -> e
-                    else -> ConnectionStageException(timeoutStage)
+                    else -> ConnectionStageException(opening.stage)
+                }
+                val selected = opening.selected
+                if (!established && selected != null) {
+                    failures.value = failures.value + TransportFailure(selected, error)
+                    diagnostics.record(LogLevel.Warning, "$selected startup failed during ${opening.stage}")
+                    // A hub rejection applies to all transports. A failed open or dropped
+                    // handshake can instead be retried with a fresh negotiation and framer.
+                    val rejected = error is ConnectionStageException &&
+                        (error.serverError != null || error.statusCode == 401 || error.statusCode == 403)
+                    if (!rejected && opening.remaining.isNotEmpty()) {
+                        candidates = opening.remaining
+                        continue
+                    }
                 }
                 if (e is HubClose) {
                     diagnostics.record(LogLevel.Info, "Server closed the connection")
@@ -351,6 +376,7 @@ class HubConnection internal constructor(
                 withContext(NonCancellable) {
                     lock.withLock {
                         active = null
+                        selectedTransport.value = null
                         negotiatedId.value = null
                         pending.values.forEach { it.completeExceptionally(pendingError) }
                         pending.clear()
@@ -368,6 +394,7 @@ class HubConnection internal constructor(
             runCatching { logger.log("Reconnecting") }
             diagnostics.record(LogLevel.Info, "Reconnecting")
             delay(requireNotNull(retry).delayMs(attempt++))
+            candidates = priority
         }
     }
 
