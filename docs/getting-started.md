@@ -46,6 +46,8 @@ The hub needs a method named `Echo` that accepts a string and returns a string. 
 
 The application owns the injected `HttpClient`. Reuse it and close it when all connections using it have stopped.
 
+To answer requests from a hub in the 0.9.0 snapshot, see [Client results](./client-results).
+
 ## Authentication and diagnostics in 0.3.0 {#authentication}
 
 These APIs require a [local build of 0.3.0 or later](./versions#build-a-snapshot-locally). Configure bearer tokens with
