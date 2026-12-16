@@ -1,6 +1,6 @@
 # SignalR Klient
 
-A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub client across Android, iOS, JVM and WasmJS browser applications. SignalR Klient uses Ktor, coroutines and kotlinx.serialization.
+A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single hub client across Android, iOS, JVM and WasmJS browser applications. SignalR Klient uses Ktor, coroutines and kotlinx.serialization.
 
 We renamed **KSignal** to **SignalR Klient** to avoid confusion with another project already listed as KSignal on [klibs.io](https://klibs.io/). The Maven coordinates (`dev.alimmz:ksignal`) and Kotlin package (`dev.alimmz.ksignal`) remain unchanged.
 
@@ -10,6 +10,7 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another pro
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.10.0 | Local snapshot | [MessagePack over WebSockets and Long Polling](docs/messagepack.md) |
 | 0.9.0 | Local snapshot | [Client results and invocation deadlines](docs/client-results.md) |
 | 0.8.0 | Local snapshot | [Automatic fallback and transport status](docs/transports.md#automatic-fallback) |
 | 0.7.0 | Local snapshot | [Server-Sent Events](docs/transports.md#server-sent-events) |
@@ -56,11 +57,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.9.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.10.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.9.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.10.0-SNAPSHOT")
 }
 ```
 
@@ -114,6 +115,20 @@ suspend fun listen(
 
 Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
 
+## MessagePack (0.10.0 snapshot)
+
+Enable `AddMessagePackProtocol()` on the ASP.NET Core server and select the protocol on the builder.
+
+```kotlin
+val hub = HubConnectionBuilder.create(hubUrl)
+    .withHttpClient(client)
+    .withMessagePack()
+    .withAutomaticTransportFallback()
+    .build()
+```
+
+JSON stays the default. MessagePack fallback skips SSE. See [server setup and supported payloads](docs/messagepack.md).
+
 ## Client results (0.9.0 snapshot)
 
 An ASP.NET Core 7 or later hub can ask a connected client for a typed reply. Register the handler before starting the connection.
@@ -129,7 +144,7 @@ Call `registration.dispose()` to stop accepting requests for that target. See [C
 
 ## Automatic transport fallback (since 0.8.0)
 
-If a proxy blocks WebSocket upgrades, let SignalR Klient try SSE and then Long Polling. Only transports advertised by the hub with text support are eligible.
+If a proxy blocks WebSocket upgrades, let SignalR Klient try SSE and then Long Polling. JSON requires text support and MessagePack requires binary support.
 
 ```kotlin
 val hub = HubConnectionBuilder.create(url)
@@ -239,7 +254,7 @@ When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 - `on<T>` decodes a single event argument in order with no replay. Collectors belong to the calling scope. Messages are limited to 1,048,576 UTF-16 code units. A backlog above 256 queued events closes the connection to avoid unbounded memory use.
 - `state` is a StateFlow of Disconnected, Connecting, Connected, Reconnecting and Disconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.
 - `withKeepAlive(15000, 30000)` sets the default ping interval and inbound timeout in milliseconds. For WebSockets and SSE the server must also send keepalives. Long Polling uses a separate 120-second poll deadline. The logger is silent unless configured with `withLogger`.
-- JSON protocol v1 supports invocation, completion, ping and close. The snapshot supports streaming in both directions. MessagePack is outside this preview.
+- JSON protocol v1 supports invocation, completion, ping and close. The snapshot supports streaming in both directions. The 0.10.0 snapshot also supports MessagePack v1.
 
 ## Development
 

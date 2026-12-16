@@ -42,7 +42,7 @@ internal class ClientRequests(
     private val scope: CoroutineScope,
     private val registry: ResultRegistry,
     private val timeoutMs: Long?,
-    private val send: suspend (String) -> Unit,
+    private val send: suspend (JsonObject) -> Unit,
 ) {
     private val running = MutableStateFlow<Map<String, Job>>(emptyMap())
 
@@ -85,5 +85,5 @@ internal class ClientRequests(
             put("invocationId", id)
             if (error != null) put("error", error)
             else if (result != null) put("result", result)
-        }.toString()
+        }
 }

@@ -3,7 +3,7 @@ package dev.alimmz.ksignal
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.*
-import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,9 +19,9 @@ internal class LongPollingTransport(
     override val inherentKeepAlive = true
     private val reader = MutableStateFlow<Job?>(null)
     private var pollNumber = 0L
-    private var first = ""
+    private var first = ByteArray(0)
 
-    private suspend fun poll(): String = withTimeout(POLL_TIMEOUT) {
+    private suspend fun poll(): ByteArray = withTimeout(POLL_TIMEOUT) {
         val response = client.get(target.url) {
             configure()
             parameter("_", (++pollNumber).toString())
@@ -29,7 +29,7 @@ internal class LongPollingTransport(
             timeout { requestTimeoutMillis = POLL_TIMEOUT }
         }
         when (response.status) {
-            HttpStatusCode.OK -> response.bodyAsText()
+            HttpStatusCode.OK -> response.bodyAsBytes()
             HttpStatusCode.NoContent -> throw HubClose(false, null)
             else -> throw ConnectionStageException(ConnectionStage.LongPolling, response.status.value)
         }
@@ -40,11 +40,14 @@ internal class LongPollingTransport(
         first = poll()
     }
 
-    override suspend fun read(): String = coroutineScope {
+    override suspend fun sendBinary(bytes: ByteArray) = post(ContentType.Application.OctetStream, bytes)
+    override suspend fun read() = readBytes().decodeToString()
+
+    override suspend fun readBytes(): ByteArray = coroutineScope {
         reader.value = currentCoroutineContext().job
         try {
             check(!stopped.value)
-            if (first.isNotEmpty()) first.also { first = "" }
+            if (first.isNotEmpty()) first.also { first = ByteArray(0) }
             else poll()
         } finally {
             reader.value = null

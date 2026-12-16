@@ -6,6 +6,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.10.0](#v0100) | MessagePack | `0.10.0-SNAPSHOT` | [2348b0c](https://github.com/Alimmzdev/SignalR-Klient/tree/2348b0c48ebc00a333777ca8b2272978fa10c1a6) |
 | [0.9.0](#v090) | Client results and invocation deadlines | `0.9.0-SNAPSHOT` | [a354027](https://github.com/Alimmzdev/SignalR-Klient/tree/a354027951f392cbaa598c0989549e2bfe03eafb) |
 | [0.8.0](#v080) | Automatic transport fallback | `0.8.0-SNAPSHOT` | [f546144](https://github.com/Alimmzdev/SignalR-Klient/tree/f54614491c59b13e212a7aa6dfbf91e0b968b63e) |
 | [0.7.0](#v070) | Server-Sent Events | `0.7.0-SNAPSHOT` | [0eab23b](https://github.com/Alimmzdev/SignalR-Klient/tree/0eab23bf26130f11050030e3be572303c8226890) |
@@ -18,12 +19,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try client results, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try MessagePack, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git
 cd SignalR-Klient
-git switch --detach a354027951f392cbaa598c0989549e2bfe03eafb
+git switch --detach 2348b0c48ebc00a333777ca8b2272978fa10c1a6
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -33,13 +34,17 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.9.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.10.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.10.0 · MessagePack {#v0100}
+
+Enable [MessagePack](./messagepack) with `withMessagePack()` after configuring the server. Existing JSON applications need no changes. Automatic fallback skips SSE when using MessagePack.
 
 ## 0.9.0 · Client results and timeouts {#v090}
 

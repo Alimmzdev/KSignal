@@ -15,6 +15,7 @@ fun main() = runBlocking<Unit> {
     val client = HttpClient(CIO) { install(WebSockets) }
     val hub = HubConnectionBuilder.create(url)
         .withHttpClient(client)
+        .apply { if (System.getenv("MESSAGE_PACK") == "true") withMessagePack() }
         .withTransport(when {
             System.getenv("SSE") == "true" -> HubTransport.ServerSentEvents
             System.getenv("LONG_POLLING") == "true" -> HubTransport.LongPolling

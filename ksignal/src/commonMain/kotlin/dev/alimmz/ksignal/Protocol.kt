@@ -35,7 +35,7 @@ internal fun invocation(
     put("arguments", JsonArray(args))
     if (uploadId != null) putJsonArray("streamIds") { add(uploadId) }
     if (id != null) put("invocationId", id)
-}.toString()
+}
 
 class Backoff(
     private val initialMs: Long = 1000,
@@ -65,7 +65,7 @@ internal class HubClose(val retry: Boolean, val reason: String?) : Exception()
 internal fun cancelInvocation(id: String) = buildJsonObject {
     put("type", 5)
     put("invocationId", id)
-}.toString()
+}
 
 class StreamBufferOverflowException internal constructor() :
     Exception("SignalR stream exceeded its 256-item buffer")
@@ -74,10 +74,10 @@ internal fun uploadItem(id: String, item: JsonElement) = buildJsonObject {
     put("type", 2)
     put("invocationId", id)
     put("item", item)
-}.toString()
+}
 
 internal fun uploadCompletion(id: String, failed: Boolean = false) = buildJsonObject {
     put("type", 3)
     put("invocationId", id)
     if (failed) put("error", "Client upload interrupted")
-}.toString()
+}

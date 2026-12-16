@@ -18,6 +18,7 @@ export default defineConfig({
           { text: 'Platform Setup', link: '/platform-setup' },
           { text: 'Versions & upgrades', link: '/versions' },
           { text: 'Transports & redirects', link: '/transports' },
+          { text: 'MessagePack', link: '/messagepack' },
           { text: 'Client results', link: '/client-results' },
           { text: 'Streaming', link: '/streaming' },
         ],
