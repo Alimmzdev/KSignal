@@ -143,9 +143,10 @@ class HubConnection internal constructor(
     private suspend fun write(socket: Transport, text: String) {
         try {
             socket.send(text + RS)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             socket.shutdown()
+            if (e is ConnectionException) throw e
             throw ConnectionStageException(ConnectionStage.Send)
         }
     }
@@ -354,7 +355,7 @@ class HubConnection internal constructor(
                         streams.values.forEach { it.close(pendingError) }
                         streams.clear()
                     }
-                    transport?.shutdown()
+                    transport?.close()
                 }
             }
             lock.withLock {
@@ -374,7 +375,7 @@ class HubConnection internal constructor(
         // Keep the reader free to resolve calls made by event collectors.
         val queue = Channel<JsonObject>(256)
         launch { for (event in queue) events.emit(event) }
-        launch {
+        if (!socket.inherentKeepAlive) launch {
             while (isActive) {
                 delay(pingMs)
                 write(socket, PING)
@@ -415,7 +416,7 @@ class HubConnection internal constructor(
                     )
                 }
             }
-            batch = withTimeout(timeoutMs) {
+            batch = if (socket.inherentKeepAlive) frames.feed(socket.read()) else withTimeout(timeoutMs) {
                 var next = emptyList<String>()
                 while (next.isEmpty()) next = frames.feed(socket.read())
                 next
