@@ -1,5 +1,7 @@
 # SignalR Klient versions
 
+We renamed **KSignal** to **SignalR Klient** to avoid confusion with another project already listed as KSignal on [klibs.io](https://klibs.io/). The Maven coordinates (`dev.alimmz:ksignal`) and Kotlin package (`dev.alimmz.ksignal`) remain unchanged.
+
 Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.org/maven2/dev/alimmz/ksignal/maven-metadata.xml). Choose a local build below if you need newer APIs. Each version includes the features of the preceding versions.
 
 | Version | First available feature | Gradle version | Source |

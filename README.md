@@ -1,8 +1,8 @@
 # SignalR Klient
 
-Formerly KSignal. The Maven artifact remains `dev.alimmz:ksignal` and Kotlin imports stay under `dev.alimmz.ksignal`.
-
 A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub client across Android, iOS, JVM and WasmJS browser applications. SignalR Klient uses Ktor, coroutines and kotlinx.serialization.
+
+We renamed **KSignal** to **SignalR Klient** to avoid confusion with another project already listed as KSignal on [klibs.io](https://klibs.io/). The Maven coordinates (`dev.alimmz:ksignal`) and Kotlin package (`dev.alimmz.ksignal`) remain unchanged.
 
 [Documentation](https://ksignal.alimmz.dev) · [Maven Central 0.2.0](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.2.0) · [Apache-2.0](LICENSE)
 
