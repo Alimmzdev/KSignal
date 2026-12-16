@@ -17,6 +17,7 @@ export default defineConfig({
           { text: 'Getting Started', link: '/getting-started' },
           { text: 'Platform Setup', link: '/platform-setup' },
           { text: 'Versions & upgrades', link: '/versions' },
+          { text: 'Transports & redirects', link: '/transports' },
           { text: 'Streaming', link: '/streaming' },
         ],
       },

@@ -78,4 +78,6 @@ fun createHubClient() = HttpClient(Js) { install(WebSockets) }
 - **iOS** supports arm64 devices and arm64 and x64 simulators. Use an HTTPS hub URL for App Transport Security.
 - **WasmJS** runs in the browser. Use HTTPS when the page uses HTTPS. For a different hub origin, configure CORS for negotiation on the server and allow the app origin for WebSocket connections.
 
+For [Long Polling in 0.6.0](./transports), the same engines work without installing the WebSockets plugin.
+
 Continue with [Getting Started](./getting-started#connect-and-invoke-a-method).

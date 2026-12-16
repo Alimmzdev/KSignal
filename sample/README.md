@@ -64,6 +64,7 @@ Expect `Server: Welcome to general!` and `Joined room` in either order. Restart 
 | Environment variable | Purpose |
 | --- | --- |
 | `HUB_URL` | Required HTTP or HTTPS hub URL |
+| `LONG_POLLING` | Set to `true` in 0.6.0 to use HTTP polling. Leave `SKIP_NEGOTIATION` unset. |
 | `UPLOAD_DEMO` | Set to `true` to upload three integers and print `Sum: 6` |
 | `STREAM_DEMO` | Set to `true` to collect the first three Counter items and cancel the stream |
 | `CHAT_ROOM` | Room name, defaults to `general` |

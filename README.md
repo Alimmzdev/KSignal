@@ -1,6 +1,6 @@
 # KSignal
 
-A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub client across Android, iOS, JVM and WasmJS browser applications. KSignal uses Ktor WebSockets, coroutines and kotlinx.serialization.
+A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub client across Android, iOS, JVM and WasmJS browser applications. KSignal uses Ktor, coroutines and kotlinx.serialization.
 
 [Documentation](https://ksignal.alimmz.dev) · [Maven Central 0.2.0](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.2.0) · [Apache-2.0](LICENSE)
 
@@ -8,6 +8,7 @@ A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single JSON hub 
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.6.0 | Local snapshot | [Long Polling and negotiation redirects](docs/transports.md) |
 | 0.5.0 | Local snapshot | `upload<Item, Result>` sends a Flow to the hub and awaits its result |
 | 0.4.0 | Local snapshot | `stream<T>` receives server items and supports early cancellation |
 | 0.3.0 | [Source tag](https://github.com/Alimmzdev/KSignal/tree/v0.3.0) | Custom headers, bearer mode, diagnostics and typed connection failures |
@@ -50,11 +51,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.5.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.6.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.5.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.6.0-SNAPSHOT")
 }
 ```
 
@@ -107,6 +108,19 @@ suspend fun listen(
 ## Authentication and diagnostics (since 0.3.0)
 
 Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
+
+## Long Polling and redirects (0.6.0 snapshot)
+
+Choose Long Polling for a server that supports HTTP polling when WebSocket upgrades are unavailable.
+
+```kotlin
+val hub = HubConnectionBuilder.create(url)
+    .withHttpClient(client)
+    .withTransport(HubTransport.LongPolling)
+    .build()
+```
+
+Long Polling requires negotiation. Both transports support SignalR negotiation redirects. See [Transports and redirects](docs/transports.md) for cross-origin settings and timeouts.
 
 ## Client uploads (0.5.0 snapshot)
 
@@ -171,12 +185,12 @@ When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 
 ## Behavior and limits
 
-- Standard negotiation uses a bearer token and selects WebSockets with text transfer. Use `.skipNegotiation()` to connect directly to a WebSocket endpoint. Each attempt reads a fresh token. WebSockets use query authentication by default. Use HTTPS and disable URL logging on the client and server.
+- Standard negotiation uses a bearer token and selects WebSockets by default. Use `.skipNegotiation()` to connect directly to a WebSocket endpoint. Each attempt reads a fresh token. WebSockets use query authentication by default. Use HTTPS and disable URL logging on the client and server.
 - `send("Notify", args)` returns after sending. `invoke<T>` waits for a matching completion. Catch `CompletionException` for hub errors and `ConnectionException` for connection failures. Wrap calls in `withTimeout` for application deadlines. Calls in flight fail on disconnect and are never replayed.
 - `on<T>` decodes a single event argument in order with no replay. Collectors belong to the calling scope. Messages are limited to 1,048,576 UTF-16 code units. A backlog above 256 queued events closes the connection to avoid unbounded memory use.
 - `state` is a StateFlow of Disconnected, Connecting, Connected, Reconnecting and Disconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.
-- `withKeepAlive(15000, 30000)` sets the default ping interval and inbound timeout in milliseconds. The server must also send keepalives. The logger is silent unless configured with `withLogger`.
-- JSON protocol v1 supports invocation, completion, ping and close. The snapshot supports streaming in both directions. Client results, negotiation redirects, MessagePack and alternate transports are outside this preview.
+- `withKeepAlive(15000, 30000)` sets the default ping interval and inbound timeout in milliseconds. For WebSockets the server must also send keepalives. Long Polling uses a separate 120-second poll deadline. The logger is silent unless configured with `withLogger`.
+- JSON protocol v1 supports invocation, completion, ping and close. The snapshot supports streaming in both directions. Client results, MessagePack, SSE and automatic transport fallback are outside this preview.
 
 ## Development
 
