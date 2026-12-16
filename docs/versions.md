@@ -6,6 +6,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.12.0](#v0120) | Stateful reconnect | `0.12.0-SNAPSHOT` | [9fd256d](https://github.com/Alimmzdev/SignalR-Klient/tree/9fd256da6d065f00e4058a0b70fe72e9212af376) |
 | [0.11.0](#v0110) | Native MessagePack values | `0.11.0-SNAPSHOT` | [696feb0](https://github.com/Alimmzdev/SignalR-Klient/tree/696feb029f897d10c37ed027f35c98065debb9b3) |
 | [0.10.0](#v0100) | MessagePack | `0.10.0-SNAPSHOT` | [2348b0c](https://github.com/Alimmzdev/SignalR-Klient/tree/2348b0c48ebc00a333777ca8b2272978fa10c1a6) |
 | [0.9.0](#v090) | Client results and invocation deadlines | `0.9.0-SNAPSHOT` | [a354027](https://github.com/Alimmzdev/SignalR-Klient/tree/a354027951f392cbaa598c0989549e2bfe03eafb) |
@@ -20,12 +21,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try MessagePack, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try stateful reconnect, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git
 cd SignalR-Klient
-git switch --detach 696feb029f897d10c37ed027f35c98065debb9b3
+git switch --detach 9fd256da6d065f00e4058a0b70fe72e9212af376
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -35,13 +36,17 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.11.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.12.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.12.0 · Stateful reconnect {#v0120}
+
+Use [stateful reconnect](./transports#stateful-reconnect) with negotiated WebSockets and ASP.NET Core 8+. Keep automatic reconnect enabled for a fresh session if recovery fails. Existing clients retain their previous behavior unless they opt in.
 
 ## 0.11.0 · Native MessagePack values {#v0110}
 

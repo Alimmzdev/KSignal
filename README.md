@@ -10,6 +10,7 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another pro
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.12.0 | Local snapshot | [Stateful reconnect](docs/transports.md#stateful-reconnect) |
 | 0.11.0 | Local snapshot | [MessagePack bytes, timestamps and custom extensions](docs/messagepack.md#native-values) |
 | 0.10.0 | Local snapshot | [MessagePack over WebSockets and Long Polling](docs/messagepack.md) |
 | 0.9.0 | Local snapshot | [Client results and invocation deadlines](docs/client-results.md) |
@@ -58,11 +59,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.11.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.12.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.11.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.12.0-SNAPSHOT")
 }
 ```
 
@@ -115,6 +116,20 @@ suspend fun listen(
 ## Authentication and diagnostics (since 0.3.0)
 
 Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
+
+## Stateful reconnect (0.12.0 snapshot)
+
+Enable `AllowStatefulReconnects` on ASP.NET Core 8+ and use negotiated WebSockets.
+
+```kotlin
+val hub = HubConnectionBuilder.create(hubUrl)
+    .withHttpClient(client)
+    .withStatefulReconnect()
+    .withAutomaticReconnect()
+    .build()
+```
+
+A successful resume preserves the connection ID and pending invocations. Full reconnects start a new session. See [buffer limits and recovery behavior](docs/transports.md#stateful-reconnect).
 
 ## MessagePack (0.10.0 snapshot)
 
@@ -250,7 +265,7 @@ val hub = HubConnectionBuilder.create(url)
 
 Read `hub.connectionId` while connected or collect `hub.connectionIds`. The public ID is null during reconnect and when skipping negotiation. Each new session can have a different ID. The negotiation token stays private.
 
-Lifecycle handlers run in registration order. Reconnecting fires once per outage. Closed fires once for a previously connected session during Disconnecting and receives the last ID, cause and optional server error. Treat server errors as untrusted data. Handlers share the connection worker, so keep them short. Closing handlers share a time budget equal to the server timeout. Exceptions are logged without details and do not retry failed subscriptions. Handle subscription failures in the callback.
+Lifecycle handlers run in registration order. The reconnecting callback fires once per full reconnect cycle. Closed fires once for a previously connected session during Disconnecting and receives the last ID, cause and optional server error. Treat server errors as untrusted data. Handlers share the connection worker, so keep them short. Closing handlers share a time budget equal to the server timeout. Exceptions are logged without details and do not retry failed subscriptions. Handle subscription failures in the callback.
 
 When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 
