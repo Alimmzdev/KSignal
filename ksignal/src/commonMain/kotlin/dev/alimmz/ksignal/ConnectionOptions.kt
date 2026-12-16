@@ -7,9 +7,9 @@ import kotlinx.coroutines.CancellationException
 /** Use Query for browser WebSockets, which do not permit custom headers. */
 enum class WebSocketAuthentication { Query, BearerHeader }
 
-enum class HubTransport { WebSockets, LongPolling }
+enum class HubTransport { WebSockets, LongPolling, ServerSentEvents }
 
-enum class ConnectionStage { Connect, Authentication, Negotiation, WebSocket, Handshake, Receive, Send, LongPolling }
+enum class ConnectionStage { Connect, Authentication, Negotiation, WebSocket, Handshake, Receive, Send, LongPolling, ServerSentEvents }
 
 open class ConnectionException internal constructor(message: String) : Exception(message) {
     constructor() : this("SignalR connection failed or closed")
