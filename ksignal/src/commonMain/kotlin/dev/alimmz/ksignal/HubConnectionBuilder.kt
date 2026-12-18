@@ -3,9 +3,9 @@ package dev.alimmz.ksignal
 import io.ktor.client.HttpClient
 import io.ktor.http.Url
 
-class HubConnectionBuilder private constructor(private val url: String) {
-    companion object {
-        fun create(url: String) = HubConnectionBuilder(url)
+public class HubConnectionBuilder private constructor(private val url: String) {
+    public companion object {
+        public fun create(url: String): HubConnectionBuilder = HubConnectionBuilder(url)
     }
 
     private var client: HttpClient? = null
@@ -31,23 +31,23 @@ class HubConnectionBuilder private constructor(private val url: String) {
     private var ping = 15000L
     private var timeout = 30000L
 
-    fun withHttpClient(value: HttpClient) = apply { client = value }
+    public fun withHttpClient(value: HttpClient): HubConnectionBuilder = apply { client = value }
     /** Use SignalR MessagePack v1 over binary-capable transports. */
-    fun withMessagePack() = withHubProtocol(MessagePackHubProtocol)
+    public fun withMessagePack(): HubConnectionBuilder = withHubProtocol(MessagePackHubProtocol)
 
-    fun withHubProtocol(value: HubProtocol) = apply {
+    public fun withHubProtocol(value: HubProtocol): HubConnectionBuilder = apply {
         require(value.name.isNotBlank() && value.version > 0)
         protocol = value
     }
 
-    fun withTransport(value: Transport) = apply {
+    public fun withTransport(value: Transport): HubConnectionBuilder = apply {
         require(value.name.isNotBlank())
         custom = value
         transport = HubTransport.Custom
         fallback = null
     }
 
-    fun withTransport(value: HubTransport) = apply {
+    public fun withTransport(value: HubTransport): HubConnectionBuilder = apply {
         require(value != HubTransport.Custom) { "Supply a Transport instance" }
         custom = null
         transport = value
@@ -55,7 +55,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
     }
 
     /** Try the supplied transports in order, or WebSockets, SSE and Long Polling by default. */
-    fun withAutomaticTransportFallback(vararg priority: HubTransport) = apply {
+    public fun withAutomaticTransportFallback(vararg priority: HubTransport): HubConnectionBuilder = apply {
         val order = priority.toList().ifEmpty {
             listOf(HubTransport.WebSockets, HubTransport.ServerSentEvents, HubTransport.LongPolling)
         }
@@ -65,64 +65,64 @@ class HubConnectionBuilder private constructor(private val url: String) {
     }
 
     /** Allow SignalR negotiation redirects to these additional HTTPS origins. */
-    fun withTrustedRedirectOrigins(vararg origins: String) = apply {
+    public fun withTrustedRedirectOrigins(vararg origins: String): HubConnectionBuilder = apply {
         trustedOrigins = origins.map(::trustedOrigin).toSet()
     }
 
-    fun skipNegotiation(value: Boolean = true) = apply { skip = value }
-    fun withAccessTokenFactory(factory: suspend () -> String?) = apply { token = factory }
+    public fun skipNegotiation(value: Boolean = true): HubConnectionBuilder = apply { skip = value }
+    public fun withAccessTokenFactory(factory: suspend () -> String?): HubConnectionBuilder = apply { token = factory }
     /** Request ASP.NET Core 8+ session recovery over negotiated WebSockets. */
-    fun withStatefulReconnect(bufferSizeBytes: Int = 100_000) = apply {
+    public fun withStatefulReconnect(bufferSizeBytes: Int = 100_000): HubConnectionBuilder = apply {
         require(bufferSizeBytes > 0)
         replayBytes = bufferSizeBytes
     }
 
-    fun withAutomaticReconnect(policy: Backoff = Backoff()) = apply { retry = policy }
+    public fun withAutomaticReconnect(policy: Backoff = Backoff()): HubConnectionBuilder = apply { retry = policy }
 
-    fun withAutomaticReconnect(policy: RetryPolicy) = apply { retry = policy }
+    public fun withAutomaticReconnect(policy: RetryPolicy): HubConnectionBuilder = apply { retry = policy }
 
     /** Limit full reconnect rounds per outage. Zero disables full reconnects. */
-    fun withAutomaticReconnect(maxAttempts: Int, policy: RetryPolicy = Backoff()) = apply {
+    public fun withAutomaticReconnect(maxAttempts: Int, policy: RetryPolicy = Backoff()): HubConnectionBuilder = apply {
         retry = policy.limitedTo(maxAttempts)
     }
 
     /** Resolve once per fresh session attempt. Additional HTTPS origins receive credentials. */
-    fun withUrlFactory(vararg additionalOrigins: String, factory: suspend () -> String) = apply {
+    public fun withUrlFactory(vararg additionalOrigins: String, factory: suspend () -> String): HubConnectionBuilder = apply {
         val allowed = additionalOrigins.map(::trustedOrigin).toSet()
         endpoint = { validateEndpoint(url, factory(), allowed) }
     }
 
-    fun onReconnected(block: suspend HubConnection.() -> Unit) = apply { hooks.reconnected += block }
-    fun onReconnecting(block: suspend HubConnection.(DisconnectInfo) -> Unit) =
+    public fun onReconnected(block: suspend HubConnection.() -> Unit): HubConnectionBuilder = apply { hooks.reconnected += block }
+    public fun onReconnecting(block: suspend HubConnection.(DisconnectInfo) -> Unit): HubConnectionBuilder =
         apply { hooks.reconnecting += block }
-    fun onClosed(block: suspend HubConnection.(DisconnectInfo) -> Unit) =
+    public fun onClosed(block: suspend HubConnection.(DisconnectInfo) -> Unit): HubConnectionBuilder =
         apply { hooks.closed += block }
-    fun withLogger(value: Logger) = apply { logger = value }
-    fun withMetrics(enabled: Boolean = true) = apply { metricsEnabled = enabled }
-    fun withDiagnostics(value: DiagnosticLogger) = apply { diagnostics = value }
-    fun withNegotiationHeaders(values: Map<String, String>) = apply { headers = values.toMap() }
-    fun withWebSocketHeaders(values: Map<String, String>) = apply { webSocketHeaders = values.toMap() }
-    fun withWebSocketAuthentication(value: WebSocketAuthentication) = apply { authentication = value }
+    public fun withLogger(value: Logger): HubConnectionBuilder = apply { logger = value }
+    public fun withMetrics(enabled: Boolean = true): HubConnectionBuilder = apply { metricsEnabled = enabled }
+    public fun withDiagnostics(value: DiagnosticLogger): HubConnectionBuilder = apply { diagnostics = value }
+    public fun withNegotiationHeaders(values: Map<String, String>): HubConnectionBuilder = apply { headers = values.toMap() }
+    public fun withWebSocketHeaders(values: Map<String, String>): HubConnectionBuilder = apply { webSocketHeaders = values.toMap() }
+    public fun withWebSocketAuthentication(value: WebSocketAuthentication): HubConnectionBuilder = apply { authentication = value }
 
     /** Total deadline for an outgoing invoke or upload, disabled by default. */
-    fun withInvocationTimeout(timeoutMs: Long) = apply {
+    public fun withInvocationTimeout(timeoutMs: Long): HubConnectionBuilder = apply {
         require(timeoutMs > 0)
         invocationTimeout = timeoutMs
     }
 
     /** Time allowed for an incoming result handler, disabled by default. */
-    fun withClientResultTimeout(timeoutMs: Long) = apply {
+    public fun withClientResultTimeout(timeoutMs: Long): HubConnectionBuilder = apply {
         require(timeoutMs > 0)
         clientResultTimeout = timeoutMs
     }
 
-    fun withKeepAlive(pingMs: Long, serverTimeoutMs: Long) = apply {
+    public fun withKeepAlive(pingMs: Long, serverTimeoutMs: Long): HubConnectionBuilder = apply {
         require(pingMs > 0 && serverTimeoutMs > pingMs)
         ping = pingMs
         timeout = serverTimeoutMs
     }
 
-    fun build(): HubConnection {
+    public fun build(): HubConnection {
         val http = requireNotNull(client) { "Supply an HttpClient" }
         val binary = protocol.transferFormat == TransferFormat.Binary
         require(!binary || custom?.name != "ServerSentEvents")

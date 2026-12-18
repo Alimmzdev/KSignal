@@ -20,7 +20,7 @@ internal abstract class HttpTransport(
     protected fun HttpRequestBuilder.configure() {
         expectSuccess = false
         target.token?.let {
-            url.parameters.remove("access_token")
+            url.parameters.removeAccessToken()
             bearerAuth(it)
         }
     }

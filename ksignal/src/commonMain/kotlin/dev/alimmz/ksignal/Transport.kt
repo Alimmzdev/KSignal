@@ -12,16 +12,16 @@ import kotlinx.serialization.json.*
 
 /** One open connection. Handshake writes use send. Binary reads include the handshake bytes.
  * shutdown must unblock pending reads and writes. Cleanup must be idempotent. */
-interface TransportSession {
-    val connectionId: String? get() = null
-    suspend fun start(scope: CoroutineScope) {}
-    suspend fun send(text: String)
-    suspend fun sendBinary(bytes: ByteArray) { error("Binary transfer unavailable") }
-    suspend fun readBytes(): ByteArray = error("Binary transfer unavailable")
-    suspend fun read(): String = error("Text transfer unavailable")
-    val inherentKeepAlive: Boolean get() = false
-    fun shutdown()
-    suspend fun close() = shutdown()
+public interface TransportSession {
+    public val connectionId: String? get() = null
+    public suspend fun start(scope: CoroutineScope) {}
+    public suspend fun send(text: String)
+    public suspend fun sendBinary(bytes: ByteArray) { error("Binary transfer unavailable") }
+    public suspend fun readBytes(): ByteArray = error("Binary transfer unavailable")
+    public suspend fun read(): String = error("Text transfer unavailable")
+    public val inherentKeepAlive: Boolean get() = false
+    public fun shutdown()
+    public suspend fun close(): Unit = shutdown()
 }
 
 internal data class SocketOptions(
@@ -33,18 +33,27 @@ internal data class SocketOptions(
     val binary: Boolean = false,
     val custom: Transport? = null,
     val replayBytes: Int = 0,
-)
+) {
+    override fun toString() = "SocketOptions(transport=$transport)"
+}
+
+internal fun ParametersBuilder.removeAccessToken() {
+    names().filter { it.equals("access_token", ignoreCase = true) }.forEach { remove(it) }
+}
 
 internal fun HttpRequestBuilder.configureSocket(
     endpoint: Url,
     options: SocketOptions,
     token: String?,
+    replaceCredentials: Boolean = token != null,
 ) {
     url(endpoint)
     options.webSocketHeaders.forEach { (name, value) -> header(name, value) }
-    if (token != null) {
+    if (replaceCredentials) {
         headers.remove(HttpHeaders.Authorization)
-        url.parameters.remove("access_token")
+        url.parameters.removeAccessToken()
+    }
+    if (token != null) {
         when (options.authentication) {
             WebSocketAuthentication.Query -> url.parameters["access_token"] = token
             WebSocketAuthentication.BearerHeader -> bearerAuth(token)
@@ -53,7 +62,7 @@ internal fun HttpRequestBuilder.configureSocket(
 }
 
 internal fun trustedOrigin(value: String): Url {
-    val url = Url(value)
+    val url = hubUrl(value)
     require(url.protocol == URLProtocol.HTTPS && url.encodedPath in listOf("", "/") &&
         url.user == null && url.password == null && url.encodedQuery.isEmpty() && url.fragment.isEmpty())
     return url
@@ -62,14 +71,34 @@ internal fun trustedOrigin(value: String): Url {
 internal fun Url.sameOrigin(other: Url) =
     protocol == other.protocol && host.equals(other.host, ignoreCase = true) && port == other.port
 
-internal data class Destination(val url: Url, val token: String?, val options: SocketOptions) {
+internal fun hubUrl(value: String): Url {
+    require(value.startsWith("https://", true) || value.startsWith("http://", true))
+    require(value.substringAfter("://").firstOrNull() !in listOf(null, '/', '?', '#'))
+    val url = try {
+        Url(value)
+    } catch (_: Exception) {
+        throw IllegalArgumentException("Invalid hub URL")
+    }
+    require(url.host.isNotBlank() && url.user == null && url.password == null && url.fragment.isEmpty())
+    return url
+}
+
+internal data class Destination(
+    val url: Url,
+    val token: String?,
+    val options: SocketOptions,
+    val useTokenFactory: Boolean = true,
+) {
+    override fun toString() = "Destination(options=$options)"
+
     fun redirect(location: String, nextToken: String?): Destination {
-        require(location.startsWith("https://", true) || location.startsWith("http://", true))
-        val next = Url(location)
-        require(next.user == null && next.password == null && next.fragment.isEmpty())
-        if (url.sameOrigin(next)) return copy(url = next, token = nextToken ?: token)
+        val next = hubUrl(location)
+        if (url.sameOrigin(next)) return copy(
+            url = next, token = nextToken ?: token, useTokenFactory = useTokenFactory && nextToken == null,
+        )
         require(options.trustedOrigins.any { it.sameOrigin(next) })
-        return Destination(next, nextToken, options.copy(negotiationHeaders = emptyMap(), webSocketHeaders = emptyMap()))
+        return Destination(next, nextToken, options.copy(negotiationHeaders = emptyMap(), webSocketHeaders = emptyMap()),
+            useTokenFactory = false)
     }
 }
 
@@ -104,6 +133,7 @@ internal suspend fun negotiate(
             val endpoint = URLBuilder(target.url).apply { parameters["id"] = id }
             val selected = attempt.select(available)
             return target.copy(url = endpoint.build(), token = token ?: target.token,
+                useTokenFactory = target.useTokenFactory && token == null,
                 options = target.options.copy(
                     transport = selected,
                     replayBytes = if (body["useStatefulReconnect"]?.jsonPrimitive?.booleanOrNull == true)
@@ -125,15 +155,14 @@ internal suspend fun openTransport(
     refresh: suspend () -> String? = { token },
 ): TransportSession {
     attempt.stage = ConnectionStage.Connect
-    val initial = Destination(Url(url), token, options)
-    require(initial.url.protocol == URLProtocol.HTTP || initial.url.protocol == URLProtocol.HTTPS)
+    val initial = Destination(hubUrl(url), token, options)
     val (target, publicId) = if (skip) initial to null else atStage(ConnectionStage.Negotiation) {
         attempt.stage = ConnectionStage.Negotiation
         diagnostics.record(LogLevel.Debug, "Starting negotiation")
         negotiate(initial, attempt) { destination ->
             val negotiation = URLBuilder(destination.url).apply {
                 encodedPath = encodedPath.trimEnd('/') + "/negotiate"
-                if (destination.token != null) parameters.remove("access_token")
+                if (destination.token != null) parameters.removeAccessToken()
                 if (options.replayBytes > 0) parameters["useStatefulReconnect"] = "true"
                 parameters["negotiateVersion"] = "1"
             }
@@ -171,7 +200,7 @@ internal suspend fun openTransport(
             override suspend fun close() {
                 tasks?.cancel()
                 try {
-                    session.close()
+                    withTimeout(3_000L) { session.close() }
                 } catch (_: Exception) {
                     diagnostics.record(LogLevel.Warning, "Custom transport cleanup failed")
                     runCatching { session.shutdown() }
@@ -200,7 +229,8 @@ internal suspend fun openTransport(
     val address = endpoint.build()
     suspend fun open(credential: String?): TransportSession {
         val socket = atStage(ConnectionStage.WebSocket) {
-            client.webSocketSession { configureSocket(address, target.options, credential) }
+            client.webSocketSession { configureSocket(address, target.options, credential,
+                replaceCredentials = target.token != null || credential != null) }
         }
         return object : TransportSession {
             override val connectionId = publicId
@@ -215,7 +245,7 @@ internal suspend fun openTransport(
     if (target.options.replayBytes == 0) return first
     return StatefulSession(first, options.binary, target.options.replayBytes) {
         // Keep credentials issued by a redirect scoped to their negotiated origin.
-        val credential = if (target.url.sameOrigin(initial.url) && target.token == token)
+        val credential = if (target.useTokenFactory)
             refresh()?.takeIf { it.isNotBlank() } else target.token
         open(credential)
     }
@@ -223,9 +253,7 @@ internal suspend fun openTransport(
 
 /** Only explicit endpoint origins can receive the application's headers and token. */
 internal fun validateEndpoint(base: String, candidate: String, additional: Set<Url>): String {
-    require(candidate.startsWith("https://", true) || candidate.startsWith("http://", true))
-    val url = Url(candidate)
-    require(url.host.isNotBlank() && url.user == null && url.password == null && url.fragment.isEmpty())
-    require(url.sameOrigin(Url(base)) || additional.any { url.sameOrigin(it) })
+    val url = hubUrl(candidate)
+    require(url.sameOrigin(hubUrl(base)) || additional.any { url.sameOrigin(it) })
     return url.toString()
 }

@@ -44,31 +44,31 @@ internal fun invocation(
     if (id != null) put("invocationId", id)
 }
 
-class Backoff(
+public class Backoff(
     private val initialMs: Long = 1000,
     private val maxMs: Long = 30000,
     private val jitter: Double = 0.25,
 ) : RetryPolicy {
-    override fun nextDelayMs(context: RetryContext) = delayMs(context.previousRetryCount)
+    override fun nextDelayMs(context: RetryContext): Long = delayMs(context.previousRetryCount)
 
     init {
         require(initialMs in 1..maxMs && jitter in 0.0..1.0)
     }
 
-    fun delayMs(attempt: Int): Long {
+    public fun delayMs(attempt: Int): Long {
         require(attempt >= 0)
         val base = (initialMs * 2.0.pow(attempt)).coerceAtMost(maxMs.toDouble())
         return (base * (1 - Random.nextDouble() * jitter)).toLong().coerceAtLeast(1)
     }
 }
 
-enum class HubState { Disconnected, Connecting, Connected, Reconnecting, Disconnecting }
+public enum class HubState { Disconnected, Connecting, Connected, Reconnecting, Disconnecting }
 
-fun interface Logger {
-    fun log(message: String)
+public fun interface Logger {
+    public fun log(message: String)
 }
 
-class CompletionException(val serverError: String) : Exception("Hub invocation failed")
+public class CompletionException(public val serverError: String) : Exception("Hub invocation failed")
 internal class HubClose(val retry: Boolean, val reason: String?) : Exception()
 
 internal fun cancelInvocation(id: String) = buildJsonObject {
@@ -76,7 +76,7 @@ internal fun cancelInvocation(id: String) = buildJsonObject {
     put("invocationId", id)
 }
 
-class StreamBufferOverflowException internal constructor() :
+public class StreamBufferOverflowException internal constructor() :
     Exception("SignalR stream exceeded its 256-item buffer")
 
 internal fun uploadItem(id: String, item: JsonElement) = buildJsonObject {

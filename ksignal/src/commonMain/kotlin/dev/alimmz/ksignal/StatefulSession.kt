@@ -5,7 +5,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 
-class ReplayBufferFullException internal constructor() :
+public class ReplayBufferFullException internal constructor() :
     ConnectionException("Stateful reconnect buffer is full")
 
 private fun control(type: Int, id: Long) = buildJsonObject {

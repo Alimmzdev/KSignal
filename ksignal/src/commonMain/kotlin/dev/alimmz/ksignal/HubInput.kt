@@ -5,9 +5,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonElement
 
 /** One typed input parameter. The connection selects the serializer when the call starts. */
-class HubInput @PublishedApi internal constructor(
+public class HubInput @PublishedApi internal constructor(
     internal val encode: (HubConnection) -> Flow<JsonElement>,
 )
 
-inline fun <reified T> hubInput(items: Flow<T>): HubInput =
+public inline fun <reified T> hubInput(items: Flow<T>): HubInput =
     HubInput { hub -> items.map { hub.encodeValue<T>(it) } }

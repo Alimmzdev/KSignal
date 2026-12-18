@@ -3,7 +3,7 @@ package dev.alimmz.ksignal
 import kotlinx.coroutines.flow.*
 
 /** Per-hub lifetime counters. Bytes include SignalR framing and exclude HTTP and WebSocket overhead. */
-data class HubMetrics(
+public data class HubMetrics(
     val bytesSent: Long = 0,
     val bytesReceived: Long = 0,
     val messagesSent: Long = 0,

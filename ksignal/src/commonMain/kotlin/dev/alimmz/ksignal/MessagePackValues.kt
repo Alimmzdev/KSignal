@@ -5,16 +5,16 @@ import kotlinx.io.*
 import kotlinx.serialization.json.*
 
 /** UTC seconds since 1970 and a positive fractional second, including before the epoch. */
-data class MessagePackTimestamp(val epochSeconds: Long, val nanoseconds: Int = 0) {
+public data class MessagePackTimestamp(val epochSeconds: Long, val nanoseconds: Int = 0) {
     init { require(nanoseconds in 0..999_999_999) }
 }
 
 /** Application-defined extension. Negative codes are reserved by MessagePack. */
-class MessagePackExtension(val type: Int, val data: ByteArray) {
+public class MessagePackExtension(public val type: Int, public val data: ByteArray) {
     init { require(type in 0..127) }
-    override fun equals(other: Any?) =
+    override fun equals(other: Any?): Boolean =
         other is MessagePackExtension && type == other.type && data.contentEquals(other.data)
-    override fun hashCode() = 31 * type + data.contentHashCode()
+    override fun hashCode(): Int = 31 * type + data.contentHashCode()
 }
 
 // Identity, never string equality, disambiguates these values from ordinary user arrays.

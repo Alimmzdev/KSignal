@@ -7,6 +7,25 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 
 class ExtensionLifecycleTest {
+    @Test fun stalledCustomCloseFallsBackToShutdown() = kotlinx.coroutines.test.runTest {
+        val client = HttpClient(CIO)
+        try {
+            val fake = Fake()
+            val transport = Transport {
+                object : TransportSession by fake {
+                    override suspend fun close(): Unit = awaitCancellation()
+                }
+            }
+            val session = openTransport(client, "https://example.org/hub", true, null,
+                SocketOptions(transport = HubTransport.Custom, custom = transport), DiagnosticLogger { _, _ -> })
+            session.start(this)
+            session.close()
+            assertTrue(fake.closed)
+        } finally {
+            client.close()
+        }
+    }
+
     @Test fun reconnectCreatesFreshSessionAndDecoder() = runBlocking {
         val client = HttpClient(CIO)
         val ready = CompletableDeferred<Unit>()

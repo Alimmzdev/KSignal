@@ -6,6 +6,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.17.0](#v0170) | Connection safety and API stability | `0.17.0-SNAPSHOT` | [cc2b95e](https://github.com/Alimmzdev/SignalR-Klient/tree/cc2b95e2697753191cc2cff37087b8377381aa59) |
 | [0.16.0](#v0160) | Metrics and load testing | `0.16.0-SNAPSHOT` | [70d5e11](https://github.com/Alimmzdev/SignalR-Klient/tree/70d5e1157e3a1f083f28d00e9176bd7b551dba25) |
 | [0.15.0](#v0150) | Custom protocols and transports | `0.15.0-SNAPSHOT` | [bb43644](https://github.com/Alimmzdev/SignalR-Klient/tree/bb436442a3ad3d0c9b0a5ed26873f58cd9c1c8b6) |
 | [0.14.0](#v0140) | Multiple uploads and duplex streaming | `0.14.0-SNAPSHOT` | [6250d16](https://github.com/Alimmzdev/SignalR-Klient/tree/6250d16c8ef2cb4e54eb9e68f0fbf6c85d045b94) |
@@ -25,12 +26,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try metrics, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try 0.17.0, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git
 cd SignalR-Klient
-git switch --detach 70d5e1157e3a1f083f28d00e9176bd7b551dba25
+git switch --detach cc2b95e2697753191cc2cff37087b8377381aa59
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -40,13 +41,21 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.16.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.17.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.17.0 · Connection safety and API stability {#v0170}
+
+- Use absolute HTTP(S) hub URLs without embedded credentials or fragments. Check static URLs as well as URLs supplied by your factory.
+- [Stateful reconnect](./transports) tracks who issued the access token. A decoder error ends the session without replaying malformed input.
+- Diagnostics omit custom exception text. The string representations of `DisconnectInfo` and `TransportFailure` omit IDs and error details. Treat the original fields as sensitive when inspecting failures.
+- [Custom transports](./extensions) have three seconds for cooperative cleanup before the library calls `shutdown()`.
+- Kotlin explicit API mode now checks public declarations at build time. Existing imports and Maven coordinates stay the same.
 
 ## 0.16.0 · Metrics and performance {#v0160}
 

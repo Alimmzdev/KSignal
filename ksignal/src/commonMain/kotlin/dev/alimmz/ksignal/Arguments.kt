@@ -3,7 +3,7 @@ package dev.alimmz.ksignal
 import kotlinx.serialization.json.*
 
 /** Encode a serializable model for use alongside primitive arguments. */
-inline fun <reified T> hubArg(value: T): JsonElement = Json.encodeToJsonElement(value)
+public inline fun <reified T> hubArg(value: T): JsonElement = Json.encodeToJsonElement(value)
 
 @PublishedApi
 internal fun arguments(first: Any?, rest: Array<out Any?>, binary: Boolean): List<JsonElement> = buildList {

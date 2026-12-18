@@ -47,6 +47,7 @@ Use the SignalR JSON field names in the shared message model, including `type`, 
 - For Ktor WebSockets, call `context.configureWebSocket(this)` in the request builder to apply the negotiated address and authentication settings.
 - Implement `send` for the text handshake. Text protocols use `read` and `send`. Binary protocols use `readBytes` from the first handshake response and `sendBinary` for subsequent messages. Preserve wire order and support concurrent writers.
 - Launch session work in the scope supplied to `start`. Throw on end of input. Make `shutdown` idempotent and unblock pending operations. The library cancels the session scope and calls `close` before the next attempt. Leave the injected HTTP client open.
+- In [0.17.0](./versions#v0170), cancellation of `close` after three seconds triggers a fallback call to `shutdown`. Keep cleanup cancellable and make sure child jobs respond to cancellation. Blocking code can still delay `stop()`.
 
 ## Compatibility
 
