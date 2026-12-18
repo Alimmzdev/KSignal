@@ -23,6 +23,7 @@ public class HubConnectionBuilder private constructor(private val url: String) {
     private val hooks = Lifecycle()
     private var logger = Logger {}
     private var metricsEnabled = false
+    private var logMessageContent = false
     private var diagnostics = DiagnosticLogger { _, _ -> }
     private var headers = emptyMap<String, String>()
     private var webSocketHeaders = emptyMap<String, String>()
@@ -100,6 +101,11 @@ public class HubConnectionBuilder private constructor(private val url: String) {
         apply { hooks.closed += block }
     public fun withLogger(value: Logger): HubConnectionBuilder = apply { logger = value }
     public fun withMetrics(enabled: Boolean = true): HubConnectionBuilder = apply { metricsEnabled = enabled }
+    /** Emit application messages to withDiagnostics at Debug level. Payloads may contain private data. */
+    public fun withMessageContentLogging(enabled: Boolean = true): HubConnectionBuilder = apply {
+        logMessageContent = enabled
+    }
+
     public fun withDiagnostics(value: DiagnosticLogger): HubConnectionBuilder = apply { diagnostics = value }
     public fun withNegotiationHeaders(values: Map<String, String>): HubConnectionBuilder = apply { headers = values.toMap() }
     public fun withWebSocketHeaders(values: Map<String, String>): HubConnectionBuilder = apply { webSocketHeaders = values.toMap() }
@@ -158,6 +164,7 @@ public class HubConnectionBuilder private constructor(private val url: String) {
             },
             retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger,
             invocationTimeoutMs = invocationTimeout, clientResultTimeoutMs = clientResultTimeout,
+            logMessageContent = logMessageContent,
             metricsEnabled = metricsEnabled, baseUrl = url, requestDeadline = deadline,
             priority = priority, messagePack = protocol === MessagePackHubProtocol, protocol = protocol, endpointFactory = endpoint,
         )

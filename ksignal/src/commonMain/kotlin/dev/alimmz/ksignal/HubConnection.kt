@@ -27,8 +27,16 @@ public class HubConnection internal constructor(
     metricsEnabled: Boolean = false,
     private val baseUrl: String? = null,
     private val requestDeadline: RequestDeadline = RequestDeadline(),
+    logMessageContent: Boolean = false,
     private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
+    private val contentLogging = MutableStateFlow(logMessageContent)
+
+    /** Opt in to Debug diagnostics for application messages. Defaults to false and persists across reconnects. */
+    public var logMessageContent: Boolean
+        get() = contentLogging.value
+        set(value) { contentLogging.value = value }
+
     private data class KeepAlive(val ping: Long, val timeout: Long)
     private val timing = MutableStateFlow(KeepAlive(pingMs, timeoutMs))
     private val timeoutMs: Long get() = timing.value.timeout
@@ -258,14 +266,16 @@ public class HubConnection internal constructor(
     }
 
     private suspend fun write(socket: TransportSession, message: JsonObject) {
-        if (socket is StatefulSession) return socket.write(message)
-        transmit(socket) {
+        val logging = logMessageContent
+        if (socket is StatefulSession) socket.write(message)
+        else transmit(socket) {
             when {
                 protocol === JsonHubProtocol -> socket.send(message.toString() + RS)
                 protocol.transferFormat == TransferFormat.Binary -> socket.sendBinary(protocol.encode(message))
                 else -> socket.send(protocol.encode(message).decodeToString(throwOnInvalidSequence = true))
             }
         }
+        if (logging && logMessageContent) diagnostics.recordContent("Sent", message)
     }
 
     private suspend fun transmit(socket: TransportSession, send: suspend () -> Unit) {
@@ -627,6 +637,7 @@ public class HubConnection internal constructor(
             for (obj in batch) {
                 if (session != null && !session.accept(obj)) continue
                 val type = obj.getValue("type").jsonPrimitive.int
+                if (logMessageContent) diagnostics.recordContent("Received", obj)
                 when (type) {
                     1 -> {
                         obj["invocationId"]?.jsonPrimitive?.contentOrNull?.let { requests.dispatch(it, obj) }

@@ -77,8 +77,12 @@ class MessagePackTest {
             override suspend fun read(): String = error("Unexpected text read")
             override fun shutdown() { replies.close() }
         }
-        val hub = HubConnection({ socket }, dispatcher = StandardTestDispatcher(testScheduler), messagePack = true)
+        val entries = mutableListOf<String>()
+        val hub = HubConnection({ socket }, dispatcher = StandardTestDispatcher(testScheduler), messagePack = true,
+            logMessageContent = true, diagnostics = DiagnosticLogger { _, message -> entries.add(message) })
         hub.start()
         try { assertEquals(42, hub.invoke<Int>("Count")) } finally { hub.stop() }
+        assertTrue(entries.any { it.startsWith("Sent hub message") && "Count" in it })
+        assertTrue(entries.any { it.startsWith("Received hub message") && "42" in it })
     }
 }
