@@ -47,6 +47,13 @@ fun main() = runBlocking<Unit> {
             val sum = hub.upload<Int, Int>("Sum", flowOf(1, 2, 3))
             println("Sum: $sum")
         }
+        if (System.getenv("DUPLEX_DEMO") == "true") {
+            val numbers = hubInput(flowOf(1, 2))
+            val words = hubInput(flowOf("a", "b"))
+            val combined = hub.upload<String>("Combine", numbers, words, args = listOf(hubArg("sum:")))
+            println("Combined: $combined")
+            hub.duplex<String>("Pair", numbers, words).collect { println("Pair: $it") }
+        }
         if (System.getenv("CLIENT_RESULTS_DEMO") == "true") {
             val accepted = withTimeout(10000) { hub.invoke<Boolean>("CheckRoom", room) }
             println("Client result: $accepted")

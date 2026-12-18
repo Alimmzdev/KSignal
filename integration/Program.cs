@@ -18,6 +18,25 @@ public class InteropHub : Hub
         await Clients.Caller.SendAsync("Number", 2);
         return Context.ConnectionId;
     }
+    public async Task<string> Combine(string prefix, IAsyncEnumerable<int> numbers, IAsyncEnumerable<string> words)
+    {
+        var total = 0;
+        await foreach (var number in numbers) total += number;
+        await foreach (var word in words) prefix += word;
+        return prefix + total;
+    }
+
+    public async IAsyncEnumerable<string> Pair(IAsyncEnumerable<int> numbers, IAsyncEnumerable<string> words,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await using var reader = words.GetAsyncEnumerator(cancellationToken);
+        await foreach (var number in numbers.WithCancellation(cancellationToken))
+        {
+            if (!await reader.MoveNextAsync()) yield break;
+            yield return reader.Current + number;
+        }
+    }
+
     public string Endpoint() => Context.GetHttpContext()!.Request.Path.Value!;
     public byte[] EchoBytes(byte[] value) => value;
     public DateTime EchoTime(DateTime value) => value;

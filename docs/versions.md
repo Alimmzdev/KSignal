@@ -6,6 +6,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.14.0](#v0140) | Multiple uploads and duplex streaming | `0.14.0-SNAPSHOT` | [6250d16](https://github.com/Alimmzdev/SignalR-Klient/tree/6250d16c8ef2cb4e54eb9e68f0fbf6c85d045b94) |
 | [0.13.0](#v0130) | Custom retry policies and dynamic URLs | `0.13.0-SNAPSHOT` | [500a215](https://github.com/Alimmzdev/SignalR-Klient/tree/500a215bd57d45d8d7d04afbe50c071ac294690f) |
 | [0.12.0](#v0120) | Stateful reconnect | `0.12.0-SNAPSHOT` | [9fd256d](https://github.com/Alimmzdev/SignalR-Klient/tree/9fd256da6d065f00e4058a0b70fe72e9212af376) |
 | [0.11.0](#v0110) | Native MessagePack values | `0.11.0-SNAPSHOT` | [696feb0](https://github.com/Alimmzdev/SignalR-Klient/tree/696feb029f897d10c37ed027f35c98065debb9b3) |
@@ -22,12 +23,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try custom retry policies, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try duplex streaming, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git
 cd SignalR-Klient
-git switch --detach 500a215bd57d45d8d7d04afbe50c071ac294690f
+git switch --detach 6250d16c8ef2cb4e54eb9e68f0fbf6c85d045b94
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -37,13 +38,17 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.13.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.14.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.14.0 · Multiple uploads and duplex streaming {#v0140}
+
+Wrap each input Flow with `hubInput`. Use `upload<Result>` for a single response or `duplex<Result>` for a Flow of responses. See [streaming examples](./streaming#multiple-inputs-and-duplex-streaming) for server signatures and cancellation.
 
 ## 0.13.0 · Retry policies and dynamic URLs {#v0130}
 
