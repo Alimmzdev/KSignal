@@ -53,7 +53,7 @@ class MessagePackTest {
     }
 
     @Test fun requiresBinaryNegotiation() = runTest {
-        val initial = Destination(Url("https://example.org/hub"), null, SocketOptions(messagePack = true))
+        val initial = Destination(Url("https://example.org/hub"), null, SocketOptions(binary = true))
         val offer = Json.parseToJsonElement("""{"connectionId":"id","availableTransports":[
             {"transport":"WebSockets","transferFormats":["Text"]},
             {"transport":"LongPolling","transferFormats":["Text","Binary"]}]}""").jsonObject
@@ -64,7 +64,7 @@ class MessagePackTest {
 
     @Test fun binaryInvocation() = runTest {
         val replies = Channel<ByteArray>(Channel.UNLIMITED)
-        val socket = object : Transport {
+        val socket = object : TransportSession {
             override suspend fun send(text: String) {
                 assertEquals(PACK_HANDSHAKE + RS, text)
                 replies.send(handshake + ping)

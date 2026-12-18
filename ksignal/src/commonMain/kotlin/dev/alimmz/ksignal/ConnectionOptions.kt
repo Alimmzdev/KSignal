@@ -7,7 +7,7 @@ import kotlinx.coroutines.CancellationException
 /** Use Query for browser WebSockets, which do not permit custom headers. */
 enum class WebSocketAuthentication { Query, BearerHeader }
 
-enum class HubTransport { WebSockets, LongPolling, ServerSentEvents }
+enum class HubTransport { WebSockets, LongPolling, ServerSentEvents, Custom }
 
 /** A failed transport startup, before the hub became connected. */
 data class TransportFailure(val transport: HubTransport, val error: ConnectionException)

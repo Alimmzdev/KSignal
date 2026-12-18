@@ -81,15 +81,21 @@ private fun decodeFields(fields: JsonArray): JsonObject = buildJsonObject {
 }
 
 /** Per-connection parser. The JSON handshake may share a read with the first binary message. */
-internal class HubReader(messagePack: Boolean, private var handshake: Boolean = true) {
-    private val text = if (messagePack) null else Framer()
+internal class HubReader(
+    messagePack: Boolean,
+    private var handshake: Boolean = true,
+    protocol: HubProtocol = if (messagePack) MessagePackHubProtocol else JsonHubProtocol,
+) {
+    private val binary = protocol.transferFormat == TransferFormat.Binary
+    private val text = if (protocol === JsonHubProtocol) Framer() else null
+    private val decoder = if (text == null && protocol !== MessagePackHubProtocol) protocol.newDecoder() else null
     private val pending = Buffer()
     private var length = 0
     private var shift = 0
 
-    suspend fun read(socket: Transport): List<JsonObject> {
+    suspend fun read(socket: TransportSession): List<JsonObject> {
         if (text != null) return text.feed(socket.read()).map { Json.parseToJsonElement(it).jsonObject }
-        return feed(socket.readBytes())
+        return feed(if (binary) socket.readBytes() else socket.read().encodeToByteArray())
     }
 
     internal fun feed(bytes: ByteArray): List<JsonObject> = buildList {
@@ -103,6 +109,10 @@ internal class HubReader(messagePack: Boolean, private var handshake: Boolean = 
             add(Json.parseToJsonElement(pending.readByteArray().decodeToString(throwOnInvalidSequence = true)).jsonObject)
             handshake = false
             offset = end + 1
+        }
+        if (decoder != null) {
+            if (offset < bytes.size) addAll(decoder.feed(if (offset == 0) bytes else bytes.copyOfRange(offset, bytes.size)))
+            return@buildList
         }
         while (offset < bytes.size) {
             // A 1 MiB cap allows at most three 7-bit length groups.

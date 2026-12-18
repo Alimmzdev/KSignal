@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.test.*
 import kotlinx.serialization.json.*
 
-internal class Fake(handshake: String = "{}", override val connectionId: String? = null) : Transport {
+internal class Fake(handshake: String = "{}", override val connectionId: String? = null) : TransportSession {
     val inbound = Channel<String>(Channel.UNLIMITED)
     val sent = mutableListOf<String>()
     var closed = false

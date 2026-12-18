@@ -7,16 +7,18 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.websocket.*
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 
-internal interface Transport {
+/** One open connection. Handshake writes use send. Binary reads include the handshake bytes.
+ * shutdown must unblock pending reads and writes. Cleanup must be idempotent. */
+interface TransportSession {
     val connectionId: String? get() = null
-    suspend fun start(scope: kotlinx.coroutines.CoroutineScope) {}
+    suspend fun start(scope: CoroutineScope) {}
     suspend fun send(text: String)
     suspend fun sendBinary(bytes: ByteArray) { error("Binary transfer unavailable") }
     suspend fun readBytes(): ByteArray = error("Binary transfer unavailable")
-    suspend fun read(): String
+    suspend fun read(): String = error("Text transfer unavailable")
     val inherentKeepAlive: Boolean get() = false
     fun shutdown()
     suspend fun close() = shutdown()
@@ -28,7 +30,8 @@ internal data class SocketOptions(
     val authentication: WebSocketAuthentication = WebSocketAuthentication.Query,
     val transport: HubTransport = HubTransport.WebSockets,
     val trustedOrigins: Set<Url> = emptySet(),
-    val messagePack: Boolean = false,
+    val binary: Boolean = false,
+    val custom: Transport? = null,
     val replayBytes: Int = 0,
 )
 
@@ -87,10 +90,12 @@ internal suspend fun negotiate(
             check(hop < 100)
             target = target.redirect(location, token)
         } else {
-            val format = JsonPrimitive(if (target.options.messagePack) "Binary" else "Text")
+            val format = JsonPrimitive(if (target.options.binary) "Binary" else "Text")
             val available = body.getValue("availableTransports").jsonArray.mapNotNull { entry ->
                 val name = entry.jsonObject["transport"]?.jsonPrimitive?.content
-                val kind = HubTransport.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
+                val kind = if (target.options.custom?.name == name && name != null) HubTransport.Custom
+                    else HubTransport.entries.firstOrNull { it != HubTransport.Custom && it.name == name }
+                        ?: return@mapNotNull null
                 kind.takeIf { format in entry.jsonObject.getValue("transferFormats").jsonArray }
             }
             val publicId = body["connectionId"]?.jsonPrimitive?.contentOrNull
@@ -118,7 +123,7 @@ internal suspend fun openTransport(
     diagnostics: DiagnosticLogger,
     attempt: TransportAttempt = TransportAttempt(listOf(options.transport)),
     refresh: suspend () -> String? = { token },
-): Transport {
+): TransportSession {
     attempt.stage = ConnectionStage.Connect
     val initial = Destination(Url(url), token, options)
     require(initial.url.protocol == URLProtocol.HTTP || initial.url.protocol == URLProtocol.HTTPS)
@@ -146,7 +151,36 @@ internal suspend fun openTransport(
             Json.parseToJsonElement(response.bodyAsText()).jsonObject
         }
     }
-    if (skip) attempt.select(listOf(HubTransport.WebSockets))
+    if (skip) attempt.select(listOf(options.transport))
+    target.options.custom?.let { factory ->
+        attempt.stage = ConnectionStage.Connect
+        val context = TransportContext(client, target.url, publicId, target.token,
+            if (options.binary) TransferFormat.Binary else TransferFormat.Text,
+            target.options.webSocketHeaders, target.options.authentication)
+        val session = atStage(ConnectionStage.Connect) { factory.connect(context) }
+        return object : TransportSession by session {
+            private var tasks: Job? = null
+            override val connectionId get() = publicId ?: session.connectionId
+
+            override suspend fun start(scope: CoroutineScope) {
+                val job = SupervisorJob(scope.coroutineContext.job)
+                tasks = job
+                session.start(CoroutineScope(scope.coroutineContext + job))
+            }
+
+            override suspend fun close() {
+                tasks?.cancel()
+                try {
+                    session.close()
+                } catch (_: Exception) {
+                    diagnostics.record(LogLevel.Warning, "Custom transport cleanup failed")
+                    runCatching { session.shutdown() }
+                } finally {
+                    tasks?.join()
+                }
+            }
+        }
+    }
     if (target.options.transport == HubTransport.ServerSentEvents) {
         attempt.stage = ConnectionStage.ServerSentEvents
         diagnostics.record(LogLevel.Debug, "Opening Server-Sent Events")
@@ -164,11 +198,11 @@ internal suspend fun openTransport(
     attempt.stage = ConnectionStage.WebSocket
     diagnostics.record(LogLevel.Debug, "Opening WebSocket")
     val address = endpoint.build()
-    suspend fun open(credential: String?): Transport {
+    suspend fun open(credential: String?): TransportSession {
         val socket = atStage(ConnectionStage.WebSocket) {
             client.webSocketSession { configureSocket(address, target.options, credential) }
         }
-        return object : Transport {
+        return object : TransportSession {
             override val connectionId = publicId
             override suspend fun send(text: String) = socket.send(Frame.Text(text))
             override suspend fun sendBinary(bytes: ByteArray) = socket.send(Frame.Binary(true, bytes))
@@ -179,7 +213,7 @@ internal suspend fun openTransport(
     }
     val first = open(target.token)
     if (target.options.replayBytes == 0) return first
-    return StatefulSession(first, options.messagePack, target.options.replayBytes) {
+    return StatefulSession(first, options.binary, target.options.replayBytes) {
         // Keep credentials issued by a redirect scoped to their negotiated origin.
         val credential = if (target.url.sameOrigin(initial.url) && target.token == token)
             refresh()?.takeIf { it.isNotBlank() } else target.token

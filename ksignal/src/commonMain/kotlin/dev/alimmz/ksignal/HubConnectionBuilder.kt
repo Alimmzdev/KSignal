@@ -11,7 +11,8 @@ class HubConnectionBuilder private constructor(private val url: String) {
     private var client: HttpClient? = null
     private var transport = HubTransport.WebSockets
     private var replayBytes = 0
-    private var messagePack = false
+    private var protocol: HubProtocol = JsonHubProtocol
+    private var custom: Transport? = null
     private var fallback: List<HubTransport>? = null
     private var trustedOrigins = emptySet<Url>()
     private var skip = false
@@ -31,9 +32,23 @@ class HubConnectionBuilder private constructor(private val url: String) {
 
     fun withHttpClient(value: HttpClient) = apply { client = value }
     /** Use SignalR MessagePack v1 over binary-capable transports. */
-    fun withMessagePack() = apply { messagePack = true }
+    fun withMessagePack() = withHubProtocol(MessagePackHubProtocol)
+
+    fun withHubProtocol(value: HubProtocol) = apply {
+        require(value.name.isNotBlank() && value.version > 0)
+        protocol = value
+    }
+
+    fun withTransport(value: Transport) = apply {
+        require(value.name.isNotBlank())
+        custom = value
+        transport = HubTransport.Custom
+        fallback = null
+    }
 
     fun withTransport(value: HubTransport) = apply {
+        require(value != HubTransport.Custom) { "Supply a Transport instance" }
+        custom = null
         transport = value
         fallback = null
     }
@@ -44,6 +59,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
             listOf(HubTransport.WebSockets, HubTransport.ServerSentEvents, HubTransport.LongPolling)
         }
         require(order.distinct().size == order.size) { "Transport priorities must be unique" }
+        require(custom == null && HubTransport.Custom !in order) { "Fallback requires built-in transports" }
         fallback = order
     }
 
@@ -106,17 +122,22 @@ class HubConnectionBuilder private constructor(private val url: String) {
 
     fun build(): HubConnection {
         val http = requireNotNull(client) { "Supply an HttpClient" }
-        require(!skip || (fallback == null && transport == HubTransport.WebSockets)) { "Only WebSockets can skip negotiation" }
+        val binary = protocol.transferFormat == TransferFormat.Binary
+        require(!binary || custom?.name != "ServerSentEvents")
+        require(replayBytes == 0 || protocol === JsonHubProtocol || protocol === MessagePackHubProtocol) {
+            "Stateful reconnect requires a built-in protocol"
+        }
+        require(!skip || (fallback == null && (custom?.name ?: transport.name) == "WebSockets")) { "Only WebSockets can skip negotiation" }
         require(replayBytes == 0 || (!skip && fallback == null && transport == HubTransport.WebSockets)) {
             "Stateful reconnect requires negotiated WebSockets"
         }
         val direct = skip
         val factory = token
-        val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins, messagePack, replayBytes)
+        val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins, binary, custom, replayBytes)
         val priority = (fallback ?: listOf(transport)).filterNot {
-            messagePack && it == HubTransport.ServerSentEvents
+            binary && it == HubTransport.ServerSentEvents
         }
-        require(priority.isNotEmpty()) { "MessagePack requires WebSockets or Long Polling" }
+        require(priority.isNotEmpty()) { "Binary protocols require a binary transport" }
         val diagnosticLogger = diagnostics
         return HubConnection(
             { attempt ->
@@ -126,7 +147,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
             },
             retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger,
             invocationTimeoutMs = invocationTimeout, clientResultTimeoutMs = clientResultTimeout,
-            priority = priority, messagePack = messagePack, endpointFactory = endpoint,
+            priority = priority, messagePack = protocol === MessagePackHubProtocol, protocol = protocol, endpointFactory = endpoint,
         )
     }
 }

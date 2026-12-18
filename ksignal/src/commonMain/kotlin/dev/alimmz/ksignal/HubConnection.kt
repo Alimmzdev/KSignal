@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 
 class HubConnection internal constructor(
-    private val connect: suspend (TransportAttempt) -> Transport,
+    private val connect: suspend (TransportAttempt) -> TransportSession,
     private val retry: RetryPolicy? = null,
     private val logger: Logger = Logger {},
     private val pingMs: Long = 15000,
@@ -22,6 +22,7 @@ class HubConnection internal constructor(
     private val invocationTimeoutMs: Long? = null,
     private val clientResultTimeoutMs: Long? = null,
     @PublishedApi internal val messagePack: Boolean = false,
+    private val protocol: HubProtocol = if (messagePack) MessagePackHubProtocol else JsonHubProtocol,
     private val endpointFactory: (suspend () -> String)? = null,
     private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
@@ -43,7 +44,7 @@ class HubConnection internal constructor(
     val connectionIds = negotiatedId.asStateFlow()
     private val listeners = MutableStateFlow<Map<Job, String>>(emptyMap())
     private var worker: Job? = null
-    private var active: Transport? = null
+    private var active: TransportSession? = null
     private var sequence = 0L
     private val pending = mutableMapOf<String, CompletableDeferred<JsonElement>>()
     private val streams = mutableMapOf<String, Channel<JsonElement>>()
@@ -179,7 +180,7 @@ class HubConnection internal constructor(
         }
     }
 
-    private suspend fun cancelStream(socket: Transport, id: String) {
+    private suspend fun cancelStream(socket: TransportSession, id: String) {
         // Best effort. Preserve the collector's original exception or cancellation.
         try {
             withTimeoutOrNull(minOf(timeoutMs, 1000L)) { write(socket, cancelInvocation(id)) }
@@ -222,15 +223,18 @@ class HubConnection internal constructor(
         write(socket, invocation(target, args, null))
     }
 
-    private suspend fun write(socket: Transport, message: JsonObject) {
+    private suspend fun write(socket: TransportSession, message: JsonObject) {
         if (socket is StatefulSession) return socket.write(message)
         transmit(socket) {
-            if (messagePack) socket.sendBinary(encodeHubMessage(message))
-            else socket.send(message.toString() + RS)
+            when {
+                protocol === JsonHubProtocol -> socket.send(message.toString() + RS)
+                protocol.transferFormat == TransferFormat.Binary -> socket.sendBinary(protocol.encode(message))
+                else -> socket.send(protocol.encode(message).decodeToString(throwOnInvalidSequence = true))
+            }
         }
     }
 
-    private suspend fun transmit(socket: Transport, send: suspend () -> Unit) {
+    private suspend fun transmit(socket: TransportSession, send: suspend () -> Unit) {
         try {
             send()
         } catch (e: Exception) {
@@ -270,7 +274,7 @@ class HubConnection internal constructor(
     }
 
     private suspend fun <R> withInputs(
-        socket: Transport,
+        socket: TransportSession,
         inputs: List<HubInput>,
         ids: List<String>,
         ended: Deferred<*>,
@@ -394,14 +398,14 @@ class HubConnection internal constructor(
         var candidates = priority
         var lastId: String? = null
         while (currentCoroutineContext().isActive) {
-            var transport: Transport? = null
+            var transport: TransportSession? = null
             var pendingError: ConnectionException = ConnectionException()
             val failure: DisconnectInfo
             if (candidates == priority) failures.value = emptyList()
             val opening = TransportAttempt(candidates)
             var established = false
             try {
-                val frames = HubReader(messagePack)
+                val frames = HubReader(messagePack, protocol = protocol)
                 val workerScope = CoroutineScope(currentCoroutineContext())
                 val (socket, messages) = withTimeout(timeoutMs) {
                     if (endpoint == null) endpoint = atStage(ConnectionStage.Connect) { endpointFactory?.invoke() }
@@ -412,9 +416,11 @@ class HubConnection internal constructor(
                     opening.stage = ConnectionStage.Handshake
                     diagnostics.record(LogLevel.Debug, "Starting hub handshake")
                     atStage(ConnectionStage.Handshake) {
-                        val protocol = if (messagePack) "messagepack" else "json"
-                        val version = if (opened is StatefulSession) 2 else 1
-                        transmit(opened) { opened.send("""{"protocol":"$protocol","version":$version}""" + RS) }
+                        val handshake = buildJsonObject {
+                            put("protocol", protocol.name)
+                            put("version", if (opened is StatefulSession) 2 else protocol.version)
+                        }
+                        transmit(opened) { opened.send(handshake.toString() + RS) }
                         var batch = emptyList<JsonObject>()
                         while (batch.isEmpty()) batch = frames.read(opened)
                         val response = batch.first()
@@ -519,7 +525,7 @@ class HubConnection internal constructor(
     }
 
     private suspend fun listen(
-        socket: Transport, frames: HubReader, initial: List<JsonObject>, resumed: Boolean,
+        socket: TransportSession, frames: HubReader, initial: List<JsonObject>, resumed: Boolean,
     ): Unit = coroutineScope {
         // Keep the reader free to resolve calls made by event collectors.
         val requests = ClientRequests(this, results, clientResultTimeoutMs) { write(socket, it) }
