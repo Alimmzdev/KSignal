@@ -5,7 +5,8 @@ builder.Services.AddSignalR().AddMessagePackProtocol();
 var app = builder.Build();
 app.MapGet("/health", () => "ready");
 app.MapHub<InteropHub>("/hub", options => options.AllowStatefulReconnects = true);
-app.MapHub<InteropHub>("/backup");
+// Keep idle polls shorter than the Flutter test deadline, including during stop.
+app.MapHub<InteropHub>("/backup", options => options.LongPolling.PollTimeout = TimeSpan.FromSeconds(2));
 app.Run();
 
 public class InteropHub : Hub
