@@ -11,14 +11,21 @@ internal const val PING = """{"type":6}"""
 internal class Framer {
     private val partial = StringBuilder()
     fun feed(chunk: String): List<String> = buildList {
-        for (c in chunk) {
-            if (c == RS) {
+        var start = 0
+        while (start < chunk.length) {
+            val end = chunk.indexOf(RS, start).let { if (it < 0) chunk.length else it }
+            require(end - start <= 1_048_576 - partial.length)
+            if (end == chunk.length) {
+                partial.appendRange(chunk, start, end)
+                break
+            }
+            if (partial.isEmpty()) add(chunk.substring(start, end))
+            else {
+                partial.appendRange(chunk, start, end)
                 add(partial.toString())
                 partial.clear()
-            } else {
-                require(partial.length < 1_048_576)
-                partial.append(c)
             }
+            start = end + 1
         }
     }
 }

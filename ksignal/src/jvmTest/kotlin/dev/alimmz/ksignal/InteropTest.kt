@@ -39,6 +39,7 @@ class InteropTest {
                                 null
                             }
                             .withStatefulReconnect()
+                            .withMetrics()
                             .apply { if (binary) withMessagePack() }.build()
                         try {
                             hub.start()
@@ -49,6 +50,8 @@ class InteropTest {
                             assertEquals(id, hub.invoke<String>("Interrupt"))
                             assertEquals(listOf(1, 2), events.await())
                             assertEquals(2, credentials)
+                            assertEquals(1L, checkNotNull(hub.metrics).value.statefulResumes)
+                            assertEquals(1L, checkNotNull(hub.metrics).value.reconnects)
                             assertEquals(id, hub.connectionId)
                             assertEquals("ok", hub.invoke<String>("Echo", "ok"))
                         } finally { hub.stop() }

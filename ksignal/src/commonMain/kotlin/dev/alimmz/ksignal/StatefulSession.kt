@@ -21,6 +21,14 @@ internal class StatefulSession(
     private val reopen: suspend () -> TransportSession,
 ) : TransportSession by first {
     private var current = first
+    private var instrument: (TransportSession) -> TransportSession = { it }
+
+    fun observeSessions(wrap: (TransportSession) -> TransportSession) {
+        instrument = wrap
+        current = wrap(current)
+    }
+
+    override suspend fun send(text: String) = current.send(text)
     private val writes = Mutex()
     private val pending = ArrayDeque<ByteArray>()
     private var buffered = 0
@@ -69,7 +77,7 @@ internal class StatefulSession(
     suspend fun recover() = writes.withLock {
         check(!closed)
         current.shutdown()
-        current = reopen()
+        current = instrument(reopen())
         sendFrame(encode(control(9, sent - pending.size + 1)))
         for (bytes in pending) sendFrame(bytes)
     }
