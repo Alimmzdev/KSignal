@@ -13,6 +13,23 @@ fun main() = runBlocking<Unit> {
     val url = requireNotNull(System.getenv("HUB_URL"))
     val room = System.getenv("CHAT_ROOM") ?: "general"
     val client = HttpClient(CIO) { install(WebSockets) }
+    if (System.getenv("EXTENSIONS_DEMO") == "true") {
+        val demo = HubConnectionBuilder.create(url)
+            .withHttpClient(client)
+            .withHubProtocol(MeasuredJson)
+            .withTransport(SampleSocket)
+            .withAccessTokenFactory { System.getenv("HUB_TOKEN") }
+            .build()
+        try {
+            demo.start()
+            check(demo.activeTransport.value == HubTransport.Custom)
+            println(demo.invoke<String>("Echo", "Hello from a custom transport"))
+        } finally {
+            demo.stop()
+            client.close()
+        }
+        return@runBlocking
+    }
     val hub = HubConnectionBuilder.create(url)
         .withHttpClient(client)
         .apply { if (System.getenv("MESSAGE_PACK") == "true") withMessagePack() }

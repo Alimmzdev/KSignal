@@ -15,11 +15,11 @@ private fun control(type: Int, id: Long) = buildJsonObject {
 
 /** One logical connection. Only the reader switches sockets and advances incoming IDs. */
 internal class StatefulSession(
-    first: Transport,
+    first: TransportSession,
     private val binary: Boolean,
     private val limit: Int,
-    private val reopen: suspend () -> Transport,
-) : Transport by first {
+    private val reopen: suspend () -> TransportSession,
+) : TransportSession by first {
     private var current = first
     private val writes = Mutex()
     private val pending = ArrayDeque<ByteArray>()

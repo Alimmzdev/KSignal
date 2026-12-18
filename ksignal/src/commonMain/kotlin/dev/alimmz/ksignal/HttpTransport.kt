@@ -13,7 +13,7 @@ internal abstract class HttpTransport(
     protected val client: HttpClient,
     protected val target: Destination,
     override val connectionId: String?,
-) : Transport {
+) : TransportSession {
     private val writes = Mutex()
     protected val stopped = MutableStateFlow(false)
 
