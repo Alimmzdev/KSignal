@@ -90,8 +90,8 @@ class ServerSentEventsTest {
                     hub.stop()
                 }
                 assertEquals(HubState.Disconnected, hub.state.value)
-                assertEquals(listOf("GET" to "Bearer 1", "POST" to "Bearer 1",
-                    "GET" to "Bearer 2", "POST" to "Bearer 2"), requests.toList())
+                assertEquals(listOf("GET" to "Bearer 2", "POST" to "Bearer 3",
+                    "GET" to "Bearer 5", "POST" to "Bearer 6"), requests.toList())
             } finally {
                 release.countDown()
                 hub.stop()

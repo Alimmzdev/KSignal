@@ -55,6 +55,8 @@ internal inline fun <T> atStage(stage: ConnectionStage, block: () -> T): T {
         return block()
     } catch (e: CancellationException) {
         throw e
+    } catch (e: HubClose) {
+        throw e
     } catch (e: ConnectionException) {
         throw e
     } catch (_: HttpRequestTimeoutException) {

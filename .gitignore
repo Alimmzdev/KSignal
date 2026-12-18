@@ -10,3 +10,6 @@ node_modules/
 
 /integration/bin/
 /integration/obj/
+/integration/flutter/.dart_tool/
+/integration/flutter/pubspec.lock
+/integration/flutter/.flutter-plugins*

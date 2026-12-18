@@ -12,6 +12,9 @@ public fun interface RetryPolicy {
     public fun nextDelayMs(context: RetryContext): Long?
 
     public companion object {
+        /** Four attempts after 0, 2, 10 and 30 seconds, matching signalr_netcore 1.4.4. */
+        public fun flutterDefault(): RetryPolicy = delays(0, 2_000, 10_000, 30_000)
+
         /** Try once per delay, in order, then stop. */
         public fun delays(vararg milliseconds: Long): RetryPolicy {
             require(milliseconds.all { it >= 0 })

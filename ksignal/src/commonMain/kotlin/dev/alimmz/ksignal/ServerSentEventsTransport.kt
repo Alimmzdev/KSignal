@@ -22,8 +22,9 @@ internal class ServerSentEventsTransport(
         // The GET must outlive the startup timeout and end with this connection attempt.
         reader = scope.launch {
             try {
+                val token = target.freshToken()
                 client.prepareGet(target.url) {
-                    configure()
+                    configure(token)
                     accept(ContentType.Text.EventStream)
                     header(HttpHeaders.CacheControl, "no-cache")
                     timeout { requestTimeoutMillis = Long.MAX_VALUE }
@@ -48,7 +49,7 @@ internal class ServerSentEventsTransport(
                 events.close(ConnectionStageException(ConnectionStage.Receive))
             }
         }
-        atStage(ConnectionStage.ServerSentEvents) { ready.await() }
+        target.options.deadline.run(ConnectionStage.ServerSentEvents) { ready.await() }
     }
 
     override suspend fun read(): String = events.receive()

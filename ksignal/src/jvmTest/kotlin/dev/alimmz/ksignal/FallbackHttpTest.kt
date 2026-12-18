@@ -58,8 +58,8 @@ class FallbackHttpTest {
                     .withAutomaticTransportFallback().build()
                 val failure = assertFailsWith<ConnectionStageException> { withTimeout(10000) { hub.start() } }
                 assertEquals(401, failure.statusCode)
-                assertEquals(listOf("negotiate Bearer 1", "sse 1 Bearer 1",
-                    "negotiate Bearer 2", "poll 2 Bearer 2"), trace.toList())
+                assertEquals(listOf("negotiate Bearer 1", "sse 1 Bearer 2",
+                    "negotiate Bearer 3", "poll 2 Bearer 4"), trace.toList())
                 assertEquals(listOf(503, 401), hub.transportFailures.value.map {
                     assertIs<ConnectionStageException>(it.error).statusCode
                 })

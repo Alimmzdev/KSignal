@@ -33,6 +33,8 @@ internal data class SocketOptions(
     val binary: Boolean = false,
     val custom: Transport? = null,
     val replayBytes: Int = 0,
+    val tokenFactory: (suspend () -> String?)? = null,
+    val deadline: RequestDeadline = RequestDeadline(),
 ) {
     override fun toString() = "SocketOptions(transport=$transport)"
 }
@@ -91,6 +93,14 @@ internal data class Destination(
 ) {
     override fun toString() = "Destination(options=$options)"
 
+    val managesCredentials: Boolean get() = token != null || (useTokenFactory && options.tokenFactory != null)
+
+    suspend fun freshToken(): String? {
+        val factory = options.tokenFactory
+        if (!useTokenFactory || factory == null) return token
+        return atStage(ConnectionStage.Authentication) { factory()?.takeIf { it.isNotBlank() } }
+    }
+
     fun redirect(location: String, nextToken: String?): Destination {
         val next = hubUrl(location)
         if (url.sameOrigin(next)) return copy(
@@ -117,7 +127,8 @@ internal suspend fun negotiate(
         val location = body["url"]?.jsonPrimitive?.contentOrNull
         if (location != null) {
             check(hop < 100)
-            target = target.redirect(location, token)
+            val next = target.redirect(location, token)
+            target = next.copy(token = next.freshToken())
         } else {
             val format = JsonPrimitive(if (target.options.binary) "Binary" else "Text")
             val available = body.getValue("availableTransports").jsonArray.mapNotNull { entry ->
@@ -152,7 +163,6 @@ internal suspend fun openTransport(
     options: SocketOptions,
     diagnostics: DiagnosticLogger,
     attempt: TransportAttempt = TransportAttempt(listOf(options.transport)),
-    refresh: suspend () -> String? = { token },
 ): TransportSession {
     attempt.stage = ConnectionStage.Connect
     val initial = Destination(hubUrl(url), token, options)
@@ -162,22 +172,22 @@ internal suspend fun openTransport(
         negotiate(initial, attempt) { destination ->
             val negotiation = URLBuilder(destination.url).apply {
                 encodedPath = encodedPath.trimEnd('/') + "/negotiate"
-                if (destination.token != null) parameters.removeAccessToken()
+                if (destination.managesCredentials) parameters.removeAccessToken()
                 if (options.replayBytes > 0) parameters["useStatefulReconnect"] = "true"
                 parameters["negotiateVersion"] = "1"
             }
-            val response = client.post(negotiation.build()) {
-                expectSuccess = false
-                destination.options.negotiationHeaders.forEach { (name, value) -> header(name, value) }
-                destination.token?.let {
-                    headers.remove(HttpHeaders.Authorization)
-                    bearerAuth(it)
+            options.deadline.run(ConnectionStage.Negotiation) {
+                val response = client.post(negotiation.build()) {
+                    expectSuccess = false
+                    destination.options.negotiationHeaders.forEach { (name, value) -> header(name, value) }
+                    if (destination.managesCredentials) headers.remove(HttpHeaders.Authorization)
+                    destination.token?.let { bearerAuth(it) }
                 }
+                if (!response.status.isSuccess()) {
+                    throw ConnectionStageException(ConnectionStage.Negotiation, response.status.value)
+                }
+                Json.parseToJsonElement(response.bodyAsText()).jsonObject
             }
-            if (!response.status.isSuccess()) {
-                throw ConnectionStageException(ConnectionStage.Negotiation, response.status.value)
-            }
-            Json.parseToJsonElement(response.bodyAsText()).jsonObject
         }
     }
     if (skip) attempt.select(listOf(options.transport))
@@ -230,7 +240,7 @@ internal suspend fun openTransport(
     suspend fun open(credential: String?): TransportSession {
         val socket = atStage(ConnectionStage.WebSocket) {
             client.webSocketSession { configureSocket(address, target.options, credential,
-                replaceCredentials = target.token != null || credential != null) }
+                replaceCredentials = target.managesCredentials || credential != null) }
         }
         return object : TransportSession {
             override val connectionId = publicId
@@ -245,9 +255,7 @@ internal suspend fun openTransport(
     if (target.options.replayBytes == 0) return first
     return StatefulSession(first, options.binary, target.options.replayBytes) {
         // Keep credentials issued by a redirect scoped to their negotiated origin.
-        val credential = if (target.useTokenFactory)
-            refresh()?.takeIf { it.isNotBlank() } else target.token
-        open(credential)
+        open(target.freshToken())
     }
 }
 
