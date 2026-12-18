@@ -10,6 +10,7 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another pro
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.15.0 | Local snapshot | [Custom protocols and transports](docs/extensions.md) |
 | 0.14.0 | Local snapshot | [Multiple uploads and duplex streaming](docs/streaming.md#multiple-inputs-and-duplex-streaming) |
 | 0.13.0 | Local snapshot | [Custom retries and dynamic URLs](docs/transports.md#retry-policies-and-dynamic-urls) |
 | 0.12.0 | Local snapshot | [Stateful reconnect](docs/transports.md#stateful-reconnect) |
@@ -61,11 +62,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.14.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.15.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.14.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.15.0-SNAPSHOT")
 }
 ```
 
@@ -118,6 +119,20 @@ suspend fun listen(
 ## Authentication and diagnostics (since 0.3.0)
 
 Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
+
+## Custom protocols and transports (0.15.0 snapshot)
+
+Supply a `HubProtocol` or a `Transport` factory independently. The [JVM example](sample/src/main/kotlin/Extensions.kt) combines both.
+
+```kotlin
+val hub = HubConnectionBuilder.create(url)
+    .withHttpClient(client)
+    .withHubProtocol(MeasuredJson)
+    .withTransport(SampleSocket)
+    .build()
+```
+
+See [extension contracts and compatibility](docs/extensions.md). Add `HubTransport.Custom` to exhaustive transport checks when upgrading.
 
 ## Duplex streaming (0.14.0 snapshot)
 

@@ -6,6 +6,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.15.0](#v0150) | Custom protocols and transports | `0.15.0-SNAPSHOT` | [bb43644](https://github.com/Alimmzdev/SignalR-Klient/tree/bb436442a3ad3d0c9b0a5ed26873f58cd9c1c8b6) |
 | [0.14.0](#v0140) | Multiple uploads and duplex streaming | `0.14.0-SNAPSHOT` | [6250d16](https://github.com/Alimmzdev/SignalR-Klient/tree/6250d16c8ef2cb4e54eb9e68f0fbf6c85d045b94) |
 | [0.13.0](#v0130) | Custom retry policies and dynamic URLs | `0.13.0-SNAPSHOT` | [500a215](https://github.com/Alimmzdev/SignalR-Klient/tree/500a215bd57d45d8d7d04afbe50c071ac294690f) |
 | [0.12.0](#v0120) | Stateful reconnect | `0.12.0-SNAPSHOT` | [9fd256d](https://github.com/Alimmzdev/SignalR-Klient/tree/9fd256da6d065f00e4058a0b70fe72e9212af376) |
@@ -23,12 +24,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try duplex streaming, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try custom protocols, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git
 cd SignalR-Klient
-git switch --detach 6250d16c8ef2cb4e54eb9e68f0fbf6c85d045b94
+git switch --detach bb436442a3ad3d0c9b0a5ed26873f58cd9c1c8b6
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -38,13 +39,17 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.14.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.15.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.15.0 · Custom protocols and transports {#v0150}
+
+Use [the extension interfaces](./extensions) to install a protocol or transport. When upgrading, handle the new `HubTransport.Custom` enum value in exhaustive `when` expressions.
 
 ## 0.14.0 · Multiple uploads and duplex streaming {#v0140}
 
