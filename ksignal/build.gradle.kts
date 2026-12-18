@@ -5,6 +5,7 @@ plugins {
 }
 
 kotlin {
+    explicitApi()
     jvm()
     androidLibrary {
         namespace = "dev.alimmz.ksignal"

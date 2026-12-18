@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 
-class HubConnection internal constructor(
+public class HubConnection internal constructor(
     private val connect: suspend (TransportAttempt) -> TransportSession,
     private val retry: RetryPolicy? = null,
     private val logger: Logger = Logger {},
@@ -33,20 +33,20 @@ class HubConnection internal constructor(
 
     private val stats = if (metricsEnabled) MutableStateFlow(HubMetrics()) else null
     /** Enabled by withMetrics(). Values accumulate across reconnects and restarts. */
-    val metrics: StateFlow<HubMetrics>? = stats?.asStateFlow()
+    public val metrics: StateFlow<HubMetrics>? = stats?.asStateFlow()
 
     private val lock = Mutex()
     private val status = MutableStateFlow(HubState.Disconnected)
-    val state = status.asStateFlow()
+    public val state: StateFlow<HubState> = status.asStateFlow()
     private val selectedTransport = MutableStateFlow<HubTransport?>(null)
     /** The transport that completed the handshake, or null outside an active session. */
-    val activeTransport = selectedTransport.asStateFlow()
+    public val activeTransport: StateFlow<HubTransport?> = selectedTransport.asStateFlow()
     private val failures = MutableStateFlow<List<TransportFailure>>(emptyList())
     /** Startup failures in the latest connection or reconnection round, in priority order. */
-    val transportFailures = failures.asStateFlow()
+    public val transportFailures: StateFlow<List<TransportFailure>> = failures.asStateFlow()
     private val negotiatedId = MutableStateFlow<String?>(null)
-    val connectionId: String? get() = negotiatedId.value
-    val connectionIds = negotiatedId.asStateFlow()
+    public val connectionId: String? get() = negotiatedId.value
+    public val connectionIds: StateFlow<String?> = negotiatedId.asStateFlow()
     private val listeners = MutableStateFlow<Map<Job, String>>(emptyMap())
     private var worker: Job? = null
     private var active: TransportSession? = null
@@ -55,7 +55,7 @@ class HubConnection internal constructor(
     private val streams = mutableMapOf<String, Channel<JsonElement>>()
     private val events = MutableSharedFlow<JsonObject>()
 
-    @PublishedApi internal val json = Json { ignoreUnknownKeys = true }
+    @PublishedApi internal val json: Json = Json { ignoreUnknownKeys = true }
 
     @PublishedApi
     internal inline fun <reified T> decodeValue(value: JsonElement): T {
@@ -76,7 +76,7 @@ class HubConnection internal constructor(
     private val results = ResultRegistry()
 
     /** Register one result provider per target. Unit input represents zero arguments. */
-    inline fun <reified A, reified R> onResult(
+    public inline fun <reified A, reified R> onResult(
         target: String, crossinline handler: suspend (A) -> R,
     ): ResultRegistration = onResultArguments<R>(target) { args ->
         val value = if (A::class == Unit::class && args.isEmpty()) Unit as A
@@ -84,14 +84,14 @@ class HubConnection internal constructor(
         handler(value)
     }
 
-    inline fun <reified A, reified B, reified R> onResultPair(
+    public inline fun <reified A, reified B, reified R> onResultPair(
         target: String, crossinline handler: suspend (A, B) -> R,
     ): ResultRegistration = onResultArguments<R>(target) { args ->
         require(args.size == 2)
         handler(decodeValue<A>(args[0]), decodeValue<B>(args[1]))
     }
 
-    inline fun <reified R> onResultArguments(
+    public inline fun <reified R> onResultArguments(
         target: String, crossinline handler: suspend (JsonArray) -> R,
     ): ResultRegistration = registerResult(target) { args ->
         val value = handler(args)
@@ -99,25 +99,25 @@ class HubConnection internal constructor(
     }
 
     @PublishedApi
-    internal fun registerResult(target: String, handler: ResultHandler) = results.register(target, handler)
+    internal fun registerResult(target: String, handler: ResultHandler): ResultRegistration = results.register(target, handler)
 
-    fun onArguments(target: String): Flow<JsonArray> = events
+    public fun onArguments(target: String): Flow<JsonArray> = events
         .filter { it.getValue("target").jsonPrimitive.content.equals(target, ignoreCase = true) }
         .map { it.getValue("arguments").jsonArray }
 
-    inline fun <reified T> on(target: String): Flow<T> = onArguments(target).map {
+    public inline fun <reified T> on(target: String): Flow<T> = onArguments(target).map {
         if (T::class == Unit::class && it.isEmpty()) Unit as T
         else decodeValue<T>(it.single())
     }
 
-    inline fun <reified A, reified B> onPair(target: String): Flow<Pair<A, B>> =
+    public inline fun <reified A, reified B> onPair(target: String): Flow<Pair<A, B>> =
         onArguments(target).map {
             require(it.size == 2) { "Expected two event arguments" }
             decodeValue<A>(it[0]) to decodeValue<B>(it[1])
         }
 
     /** Register immediately. The supplied scope owns the listener across reconnects. */
-    fun listen(scope: CoroutineScope, target: String, handler: suspend (JsonArray) -> Unit): Job {
+    public fun listen(scope: CoroutineScope, target: String, handler: suspend (JsonArray) -> Unit): Job {
         val job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             ensureActive()
             onArguments(target).collect(handler)
@@ -127,25 +127,25 @@ class HubConnection internal constructor(
         return job
     }
 
-    fun off(listener: Job) {
+    public fun off(listener: Job) {
         if (listener in listeners.value) listener.cancel()
     }
 
-    fun off(target: String) {
+    public fun off(target: String) {
         listeners.value.forEach { (job, name) ->
             if (name.equals(target, ignoreCase = true)) job.cancel()
         }
     }
 
     /** Each collection starts a separate server stream on the current connection. */
-    inline fun <reified T> stream(target: String, args: List<JsonElement> = emptyList()): Flow<T> =
+    public inline fun <reified T> stream(target: String, args: List<JsonElement> = emptyList()): Flow<T> =
         streamItems(target, args).map { decodeValue<T>(it) }
 
-    inline fun <reified T> stream(target: String, first: Any?, vararg rest: Any?): Flow<T> =
+    public inline fun <reified T> stream(target: String, first: Any?, vararg rest: Any?): Flow<T> =
         stream<T>(target, arguments(first, rest, messagePack))
 
     /** Upload one or more flows while collecting results from the same invocation. */
-    inline fun <reified Result> duplex(
+    public inline fun <reified Result> duplex(
         target: String, first: HubInput, vararg rest: HubInput,
         args: List<JsonElement> = emptyList(),
     ): Flow<Result> = streamItems(target, args, listOf(first, *rest)).map { decodeValue<Result>(it) }
@@ -194,19 +194,19 @@ class HubConnection internal constructor(
         }
     }
 
-    suspend fun send(target: String, first: Any?, vararg rest: Any?) =
+    public suspend fun send(target: String, first: Any?, vararg rest: Any?): Unit =
         send(target, arguments(first, rest, messagePack))
 
-    suspend inline fun <reified T> invoke(target: String, first: Any?, vararg rest: Any?): T =
+    public suspend inline fun <reified T> invoke(target: String, first: Any?, vararg rest: Any?): T =
         invoke<T>(target, arguments(first, rest, messagePack))
 
-    suspend inline fun <reified T> invoke(target: String, args: List<JsonElement> = emptyList()): T {
+    public suspend inline fun <reified T> invoke(target: String, args: List<JsonElement> = emptyList()): T {
         val value = call(target, args)
         return if (T::class == Unit::class) Unit as T else decodeValue<T>(value)
     }
 
     /** Collect one input stream and await the hub method's result. */
-    suspend inline fun <reified Item, reified Result> upload(
+    public suspend inline fun <reified Item, reified Result> upload(
         target: String,
         items: Flow<Item>,
         args: List<JsonElement> = emptyList(),
@@ -215,7 +215,7 @@ class HubConnection internal constructor(
     }
 
     /** Inputs follow the order of the hub method's streaming parameters. */
-    suspend inline fun <reified Result> upload(
+    public suspend inline fun <reified Result> upload(
         target: String, first: HubInput, vararg rest: HubInput,
         args: List<JsonElement> = emptyList(),
     ): Result {
@@ -223,7 +223,7 @@ class HubConnection internal constructor(
         return if (Result::class == Unit::class) Unit as Result else decodeValue<Result>(value)
     }
 
-    suspend fun send(target: String, args: List<JsonElement> = emptyList()) {
+    public suspend fun send(target: String, args: List<JsonElement> = emptyList()) {
         val socket = lock.withLock { active ?: throw ConnectionException() }
         write(socket, invocation(target, args, null))
     }
@@ -352,7 +352,7 @@ class HubConnection internal constructor(
         }
     }
 
-    suspend fun start() {
+    public suspend fun start() {
         val ready = CompletableDeferred<Unit>()
         val job = lock.withLock {
             check(worker?.isCompleted != false) { "Connection already started" }
@@ -378,7 +378,7 @@ class HubConnection internal constructor(
         }
     }
 
-    suspend fun stop() {
+    public suspend fun stop() {
         val insideWorker = currentCoroutineContext()[Owner]?.hub === this
         withContext(NonCancellable) {
             val job = lock.withLock {
@@ -509,7 +509,12 @@ class HubConnection internal constructor(
                     diagnostics.record(LogLevel.Info, "Server closed the connection")
                 } else {
                     pendingError = error
-                    diagnostics.record(LogLevel.Warning, error.message ?: "Hub connection failed")
+                    val warning = when (error) {
+                        is ConnectionStageException -> error.message
+                        is ConnectionTimeoutException -> error.message
+                        else -> null
+                    }
+                    diagnostics.record(LogLevel.Warning, warning ?: "Hub connection failed during ${opening.stage}")
                 }
                 failure = when {
                     e is HubClose -> DisconnectInfo(DisconnectCause.ServerClose, lastId, e.reason)
@@ -630,7 +635,7 @@ class HubConnection internal constructor(
                 }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                if (session == null || e is HubClose) throw e
+                if (session == null || e is HubClose || e is InvalidHubPayload) throw e
                 stats?.update { it.copy(reconnectAttempts = it.reconnectAttempts + 1) }
                 status.value = HubState.Reconnecting
                 diagnostics.record(LogLevel.Info, "Resuming WebSocket session")

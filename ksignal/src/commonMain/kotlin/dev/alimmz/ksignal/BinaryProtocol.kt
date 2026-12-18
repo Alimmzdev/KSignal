@@ -80,6 +80,8 @@ private fun decodeFields(fields: JsonArray): JsonObject = buildJsonObject {
     }
 }
 
+internal class InvalidHubPayload : Exception()
+
 /** Per-connection parser. The JSON handshake may share a read with the first binary message. */
 internal class HubReader(
     messagePack: Boolean,
@@ -94,8 +96,21 @@ internal class HubReader(
     private var shift = 0
 
     suspend fun read(socket: TransportSession): List<JsonObject> {
-        if (text != null) return text.feed(socket.read()).map { Json.parseToJsonElement(it).jsonObject }
-        return feed(if (binary) socket.readBytes() else socket.read().encodeToByteArray())
+        // Only transport failures can be recovered by replaying the same session.
+        if (text != null) {
+            val chunk = socket.read()
+            return decode { text.feed(chunk).map { Json.parseToJsonElement(it).jsonObject } }
+        }
+        val bytes = if (binary) socket.readBytes() else socket.read().encodeToByteArray()
+        return decode { feed(bytes) }
+    }
+
+    private inline fun decode(block: () -> List<JsonObject>): List<JsonObject> = try {
+        block()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        throw InvalidHubPayload()
     }
 
     internal fun feed(bytes: ByteArray): List<JsonObject> = buildList {

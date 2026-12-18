@@ -5,12 +5,14 @@ import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.CancellationException
 
 /** Use Query for browser WebSockets, which do not permit custom headers. */
-enum class WebSocketAuthentication { Query, BearerHeader }
+public enum class WebSocketAuthentication { Query, BearerHeader }
 
-enum class HubTransport { WebSockets, LongPolling, ServerSentEvents, Custom }
+public enum class HubTransport { WebSockets, LongPolling, ServerSentEvents, Custom }
 
 /** A failed transport startup, before the hub became connected. */
-data class TransportFailure(val transport: HubTransport, val error: ConnectionException)
+public data class TransportFailure(val transport: HubTransport, val error: ConnectionException) {
+    override fun toString(): String = "TransportFailure(transport=$transport)"
+}
 
 internal class TransportAttempt(val candidates: List<HubTransport>) {
     var endpoint: String? = null
@@ -27,25 +29,25 @@ internal class TransportAttempt(val candidates: List<HubTransport>) {
     }
 }
 
-enum class ConnectionStage { Connect, Authentication, Negotiation, WebSocket, Handshake, Receive, Send, LongPolling, ServerSentEvents }
+public enum class ConnectionStage { Connect, Authentication, Negotiation, WebSocket, Handshake, Receive, Send, LongPolling, ServerSentEvents }
 
-open class ConnectionException internal constructor(message: String) : Exception(message) {
-    constructor() : this("SignalR connection failed or closed")
+public open class ConnectionException internal constructor(message: String) : Exception(message) {
+    public constructor() : this("SignalR connection failed or closed")
 }
 
-class ConnectionStageException internal constructor(
-    val stage: ConnectionStage,
-    val statusCode: Int? = null,
-    val serverError: String? = null,
+public class ConnectionStageException internal constructor(
+    public val stage: ConnectionStage,
+    public val statusCode: Int? = null,
+    public val serverError: String? = null,
 ) : ConnectionException("SignalR failure during ${stage.name}" + (statusCode?.let { " (HTTP $it)" } ?: ""))
 
-class ConnectionTimeoutException internal constructor(val stage: ConnectionStage) :
+public class ConnectionTimeoutException internal constructor(public val stage: ConnectionStage) :
     ConnectionException("SignalR timeout during ${stage.name}")
 
-enum class LogLevel { Debug, Info, Warning }
+public enum class LogLevel { Debug, Info, Warning }
 
-fun interface DiagnosticLogger {
-    fun log(level: LogLevel, message: String)
+public fun interface DiagnosticLogger {
+    public fun log(level: LogLevel, message: String)
 }
 
 internal inline fun <T> atStage(stage: ConnectionStage, block: () -> T): T {

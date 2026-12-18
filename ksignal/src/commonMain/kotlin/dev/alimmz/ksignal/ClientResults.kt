@@ -6,15 +6,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.*
 
 /** Only throw this for text that is safe to send to the remote hub. */
-class ClientResultException(val publicMessage: String) : Exception("Client rejected the invocation") {
+public class ClientResultException(public val publicMessage: String) : Exception("Client rejected the invocation") {
     init { require(publicMessage.isNotBlank()) }
 }
 
-class InvocationTimeoutException(val timeoutMs: Long) : Exception("Hub invocation exceeded $timeoutMs ms")
+public class InvocationTimeoutException(public val timeoutMs: Long) : Exception("Hub invocation exceeded $timeoutMs ms")
 
-class ResultRegistration internal constructor(private val remove: () -> Unit) {
+public class ResultRegistration internal constructor(private val remove: () -> Unit) {
     /** Stop accepting new requests. Calls already dispatched can finish. */
-    fun dispose() = remove()
+    public fun dispose(): Unit = remove()
 }
 
 internal typealias ResultHandler = suspend (JsonArray) -> JsonElement?

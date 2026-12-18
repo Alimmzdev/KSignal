@@ -3,14 +3,16 @@ package dev.alimmz.ksignal
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-enum class DisconnectCause { Stopped, ServerClose, Timeout, ConnectionLost }
+public enum class DisconnectCause { Stopped, ServerClose, Timeout, ConnectionLost }
 
-data class DisconnectInfo(
+public data class DisconnectInfo(
     val cause: DisconnectCause,
     val connectionId: String?,
     val serverError: String? = null,
     val failure: ConnectionException? = null,
-)
+) {
+    override fun toString(): String = "DisconnectInfo(cause=$cause)"
+}
 
 internal class Lifecycle {
     val reconnecting = mutableListOf<suspend HubConnection.(DisconnectInfo) -> Unit>()
