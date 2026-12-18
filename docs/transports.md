@@ -2,6 +2,42 @@
 
 Long Polling and SignalR negotiation redirects require a [local build of 0.6.0 or later](./versions#build-a-snapshot-locally). WebSockets remain the default. Use `withTransport` to pin one transport or opt into fallback below.
 
+## Runtime settings
+
+Available in the [0.18.0 snapshot](./versions#v0180). This example uses a hub with two paths on the same origin.
+
+```kotlin
+val hub = HubConnectionBuilder.create("https://example.org/hub")
+    .withHttpClient(client)
+    .withTransport(HubTransport.LongPolling)
+    .withAccessTokenFactory { currentToken() }
+    .withRequestTimeout(110_000)
+    .withAutomaticReconnect(RetryPolicy.flutterDefault())
+    .onReconnecting { setBaseUrl("https://example.org/backup") }
+    .build()
+
+hub.updateKeepAlive(pingMs = 10_000, serverTimeoutMs = 30_000)
+hub.start()
+try {
+    hub.updateRequestTimeout(115_000)
+    hub.invoke<String>("Echo", "hello")
+} finally {
+    hub.stop()
+    hub.setBaseUrl(null)
+    hub.updateRequestTimeout(null)
+}
+```
+
+**Credentials.** The library calls the application token factory for each negotiation request, SSE opening GET, Long Polling GET, HTTP POST and poll cleanup DELETE. A read and write may ask at the same time. Return a cached token when valid and synchronize renewal in your provider. Returning null or blank clears stale credentials supplied in the hub URL or negotiation headers. Avoid putting tokens in URLs yourself. A server-issued token takes precedence for the session. Cross-origin redirects disable the application factory even if a later redirect returns to the original host.
+
+**Deadlines.** The optional HTTP limit applies to each built-in HTTP request and only to opening an SSE stream. An established SSE stream uses the receive timer. The WebSocket lifetime and custom transports are outside this setting. The earliest applicable deadline wins, including engine timeouts, startup, the 120-second poll limit and the three-second cleanup limit. Allow enough time for an idle poll. A library request timeout raises `ConnectionTimeoutException` with the failing stage. Cleanup is best effort.
+
+**Runtime changes.** HTTP and server timeouts apply to subsequent requests and waits. Changing the ping interval reschedules the sleeping ping loop. Long Polling has its own keep-alive. Use positive intervals with the server timeout greater than the ping interval. Passing null to `updateRequestTimeout` restores transport defaults.
+
+**Endpoints.** Call `setBaseUrl` while disconnected or reconnecting. The override applies to the next full connection round and persists until reset with null. It must match the builder URL's scheme, host and port. It takes precedence over `withUrlFactory`. An active session, stateful resume or round already in progress keeps its URL.
+
+**Retry schedule.** `RetryPolicy.flutterDefault()` waits 0, 2, 10 and 30 seconds between attempts, then stops. It is equivalent to `RetryPolicy.delays(0, 2_000, 10_000, 30_000)`. Automatic reconnect remains opt-in.
+
 ## Automatic fallback
 
 Available in the [0.8.0 snapshot](./versions#v080). The default order with fallback enabled is WebSockets, Server-Sent Events, then Long Polling. For example, a proxy may block a WebSocket upgrade even when the server advertises it. SignalR Klient can then open an SSE connection.
@@ -91,13 +127,13 @@ The first GET opens the session. SignalR Klient sends messages in ordered POST r
 
 Each GET has a 120-second deadline, allowing for the default ASP.NET Core poll duration of 90 seconds. WebSocket pings and the WebSocket receive timeout do not apply to an established poll. Connection setup and the handshake still use the configured startup timeout. Allow concurrent GET and POST requests and configure engine and proxy timeouts accordingly.
 
-Use `withAccessTokenFactory` for bearer authentication. The token is acquired per connection attempt and used for the session's HTTP requests. Browser clients may need CORS permissions for GET, POST, DELETE, Authorization and Cache-Control.
+Use `withAccessTokenFactory` for bearer authentication. Through 0.17.0, each session reused its initial token. From 0.18.0, see [per-request authentication](#runtime-settings). Browser clients may need CORS permissions for GET, POST, DELETE, Authorization and Cache-Control.
 
 ## Negotiation redirects
 
 A SignalR negotiation response can contain a new hub URL and an access token. SignalR Klient negotiates again at the supplied absolute URL, following at most 100 redirects. This applies to all three transports. Direct WebSockets skip this step.
 
-Same-origin redirects retain the current token unless the server supplies a replacement. To permit a move to another origin, specify the exact trusted HTTPS origin, including any non-default port.
+Same-origin redirects keep the current credential source unless the server supplies a replacement. To permit a move to another origin, specify the exact trusted HTTPS origin, including any non-default port.
 
 ```kotlin
 val hub = HubConnectionBuilder.create("https://api.example.com/chat")

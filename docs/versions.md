@@ -6,6 +6,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.18.0](#v0180) | Runtime settings and per-request credentials | `0.18.0-SNAPSHOT` | [8139072](https://github.com/Alimmzdev/SignalR-Klient/tree/813907264b57c0c785e1a7e673782070d8a80e00) |
 | [0.17.0](#v0170) | Connection safety and API stability | `0.17.0-SNAPSHOT` | [cc2b95e](https://github.com/Alimmzdev/SignalR-Klient/tree/cc2b95e2697753191cc2cff37087b8377381aa59) |
 | [0.16.0](#v0160) | Metrics and load testing | `0.16.0-SNAPSHOT` | [70d5e11](https://github.com/Alimmzdev/SignalR-Klient/tree/70d5e1157e3a1f083f28d00e9176bd7b551dba25) |
 | [0.15.0](#v0150) | Custom protocols and transports | `0.15.0-SNAPSHOT` | [bb43644](https://github.com/Alimmzdev/SignalR-Klient/tree/bb436442a3ad3d0c9b0a5ed26873f58cd9c1c8b6) |
@@ -26,12 +27,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try 0.17.0, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try 0.18.0, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git
 cd SignalR-Klient
-git switch --detach cc2b95e2697753191cc2cff37087b8377381aa59
+git switch --detach 813907264b57c0c785e1a7e673782070d8a80e00
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -41,13 +42,20 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.17.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.18.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.18.0 · Runtime settings and HTTP authentication {#v0180}
+
+- [Configure HTTP deadlines and change timing](./transports#runtime-settings) after building a connection. Override the next full connection URL while disconnected or reconnecting.
+- SSE and Long Polling now request fresh application credentials for each request. Token factories may run concurrently.
+- Choose `RetryPolicy.flutterDefault()` to try reconnecting after 0, 2, 10 and 30 seconds. The existing exponential backoff remains the default when you enable automatic reconnect.
+- CI compares selected JSON WebSocket and Long Polling behavior with [signalr_netcore 1.4.4](https://pub.dev/packages/signalr_netcore/versions/1.4.4) against the same ASP.NET Core hub.
 
 ## 0.17.0 · Connection safety and API stability {#v0170}
 

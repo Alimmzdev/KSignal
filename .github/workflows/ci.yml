@@ -34,9 +34,14 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '8.0.x'
-      - name: Test JSON and MessagePack against ASP.NET Core
+      - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
+        with:
+          flutter-version: '3.35.7'
+          cache: true
+      - name: Test ASP.NET Core interoperability and compare Flutter with Kotlin
         env:
           KSIGNAL_INTEROP_URL: http://127.0.0.1:39511/hub
+          KSIGNAL_TRACE: ${{ runner.temp }}/signalr-trace.txt
           KSIGNAL_REPORT: ${{ runner.temp }}/signalr-report.md
         run: |
           dotnet build integration/Interop.csproj
@@ -44,5 +49,7 @@ jobs:
           server=$!
           trap 'kill "$server" || true' EXIT
           curl --fail --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:39511/health
-          ./gradlew :ksignal:jvmTest --tests dev.alimmz.ksignal.InteropTest --tests dev.alimmz.ksignal.CloudLoadTest --rerun
+          ./gradlew :ksignal:jvmTest --tests dev.alimmz.ksignal.InteropTest --tests dev.alimmz.ksignal.CloudLoadTest --tests dev.alimmz.ksignal.FlutterComparisonTest --rerun
           cat "$KSIGNAL_REPORT" >> "$GITHUB_STEP_SUMMARY"
+          cd integration/flutter
+          flutter test test/comparison_test.dart --reporter expanded

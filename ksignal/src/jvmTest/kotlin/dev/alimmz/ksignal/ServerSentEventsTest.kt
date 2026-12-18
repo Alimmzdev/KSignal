@@ -36,6 +36,21 @@ class ServerSentEventsTest {
         }
     }
 
+    @Test fun requestTimeoutBoundsWaitingForStreamHeaders() = runBlocking {
+        val release = CountDownLatch(1)
+        withServer({ release.await(5, TimeUnit.SECONDS) }) { builder ->
+            val hub = builder.withRequestTimeout(750).build()
+            try {
+                val failure = assertFailsWith<ConnectionTimeoutException> { withTimeout(4000) { hub.start() } }
+                assertEquals(ConnectionStage.ServerSentEvents, failure.stage)
+                assertEquals(HubState.Disconnected, hub.state.value)
+            } finally {
+                release.countDown()
+                hub.stop()
+            }
+        }
+    }
+
     @Test fun validatesStatusAndContentTypeBeforeHandshake() = runBlocking {
         for (code in listOf(200, 403)) {
             withServer({ it.sendResponseHeaders(code, -1) }) { builder ->
@@ -90,8 +105,8 @@ class ServerSentEventsTest {
                     hub.stop()
                 }
                 assertEquals(HubState.Disconnected, hub.state.value)
-                assertEquals(listOf("GET" to "Bearer 1", "POST" to "Bearer 1",
-                    "GET" to "Bearer 2", "POST" to "Bearer 2"), requests.toList())
+                assertEquals(listOf("GET" to "Bearer 2", "POST" to "Bearer 3",
+                    "GET" to "Bearer 5", "POST" to "Bearer 6"), requests.toList())
             } finally {
                 release.countDown()
                 hub.stop()

@@ -14,8 +14,8 @@ public class HubConnection internal constructor(
     private val connect: suspend (TransportAttempt) -> TransportSession,
     private val retry: RetryPolicy? = null,
     private val logger: Logger = Logger {},
-    private val pingMs: Long = 15000,
-    private val timeoutMs: Long = 30000,
+    pingMs: Long = 15000,
+    timeoutMs: Long = 30000,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val hooks: Lifecycle = Lifecycle(),
     private val priority: List<HubTransport> = listOf(HubTransport.WebSockets),
@@ -25,8 +25,37 @@ public class HubConnection internal constructor(
     private val protocol: HubProtocol = if (messagePack) MessagePackHubProtocol else JsonHubProtocol,
     private val endpointFactory: (suspend () -> String)? = null,
     metricsEnabled: Boolean = false,
+    private val baseUrl: String? = null,
+    private val requestDeadline: RequestDeadline = RequestDeadline(),
     private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
+    private data class KeepAlive(val ping: Long, val timeout: Long)
+    private val timing = MutableStateFlow(KeepAlive(pingMs, timeoutMs))
+    private val timeoutMs: Long get() = timing.value.timeout
+    private val endpointOverride = MutableStateFlow<String?>(null)
+
+    /** Changes the next ping interval and subsequent receive and startup deadlines. */
+    public fun updateKeepAlive(pingMs: Long, serverTimeoutMs: Long) {
+        require(pingMs > 0 && serverTimeoutMs > pingMs)
+        timing.value = KeepAlive(pingMs, serverTimeoutMs)
+    }
+
+    /** Applies to subsequent HTTP requests. Null restores transport defaults. */
+    public fun updateRequestTimeout(timeoutMs: Long?) {
+        require(timeoutMs == null || timeoutMs > 0)
+        requestDeadline.timeout.value = timeoutMs
+    }
+
+    /** Override the next full connection's same-origin URL. Null restores the builder or URL factory. */
+    public suspend fun setBaseUrl(url: String?) {
+        lock.withLock {
+            check(status.value == HubState.Disconnected || status.value == HubState.Reconnecting) {
+                "Change the hub URL only while disconnected or reconnecting"
+            }
+            endpointOverride.value = url?.let { validateEndpoint(requireNotNull(baseUrl), it, emptySet()) }
+        }
+    }
+
     private class Owner(val hub: HubConnection) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Owner>
     }
@@ -432,7 +461,9 @@ public class HubConnection internal constructor(
                 val frames = HubReader(messagePack, protocol = protocol)
                 val workerScope = CoroutineScope(currentCoroutineContext())
                 val (socket, messages) = withTimeout(timeoutMs) {
-                    if (endpoint == null) endpoint = atStage(ConnectionStage.Connect) { endpointFactory?.invoke() }
+                    if (endpoint == null) endpoint = atStage(ConnectionStage.Connect) {
+                        endpointOverride.value ?: endpointFactory?.invoke()
+                    }
                     opening.endpoint = endpoint
                     val raw = connect(opening)
                     val opened = when {
@@ -580,7 +611,9 @@ public class HubConnection internal constructor(
         launch { for (event in queue) events.emit(event) }
         if (!socket.inherentKeepAlive) launch {
             while (isActive) {
-                delay(pingMs)
+                val current = timing.value
+                // Reschedule only the sleep. Never cancel a write in progress.
+                if (withTimeoutOrNull(current.ping) { timing.first { it.ping != current.ping } } != null) continue
                 write(socket, pingMessage)
             }
         }

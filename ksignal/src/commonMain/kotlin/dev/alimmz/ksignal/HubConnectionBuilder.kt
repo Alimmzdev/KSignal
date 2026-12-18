@@ -16,7 +16,8 @@ public class HubConnectionBuilder private constructor(private val url: String) {
     private var fallback: List<HubTransport>? = null
     private var trustedOrigins = emptySet<Url>()
     private var skip = false
-    private var token: suspend () -> String? = { null }
+    private var token: (suspend () -> String?)? = null
+    private var requestTimeout: Long? = null
     private var retry: RetryPolicy? = null
     private var endpoint: (suspend () -> String)? = null
     private val hooks = Lifecycle()
@@ -104,6 +105,12 @@ public class HubConnectionBuilder private constructor(private val url: String) {
     public fun withWebSocketHeaders(values: Map<String, String>): HubConnectionBuilder = apply { webSocketHeaders = values.toMap() }
     public fun withWebSocketAuthentication(value: WebSocketAuthentication): HubConnectionBuilder = apply { authentication = value }
 
+    /** Deadline per built-in HTTP request, including polls and SSE startup. */
+    public fun withRequestTimeout(timeoutMs: Long): HubConnectionBuilder = apply {
+        require(timeoutMs > 0)
+        requestTimeout = timeoutMs
+    }
+
     /** Total deadline for an outgoing invoke or upload, disabled by default. */
     public fun withInvocationTimeout(timeoutMs: Long): HubConnectionBuilder = apply {
         require(timeoutMs > 0)
@@ -135,7 +142,9 @@ public class HubConnectionBuilder private constructor(private val url: String) {
         }
         val direct = skip
         val factory = token
-        val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins, binary, custom, replayBytes)
+        val deadline = RequestDeadline(requestTimeout)
+        val options = SocketOptions(headers, webSocketHeaders, authentication, transport, trustedOrigins,
+            binary, custom, replayBytes, factory, deadline)
         val priority = (fallback ?: listOf(transport)).filterNot {
             binary && it == HubTransport.ServerSentEvents
         }
@@ -144,12 +153,12 @@ public class HubConnectionBuilder private constructor(private val url: String) {
         return HubConnection(
             { attempt ->
                 attempt.stage = ConnectionStage.Authentication
-                val credential = atStage(ConnectionStage.Authentication) { factory()?.takeIf { it.isNotBlank() } }
-                openTransport(http, attempt.endpoint ?: url, direct, credential, options, diagnosticLogger, attempt, factory)
+                val credential = atStage(ConnectionStage.Authentication) { factory?.invoke()?.takeIf { it.isNotBlank() } }
+                openTransport(http, attempt.endpoint ?: url, direct, credential, options, diagnosticLogger, attempt)
             },
             retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger,
             invocationTimeoutMs = invocationTimeout, clientResultTimeoutMs = clientResultTimeout,
-            metricsEnabled = metricsEnabled,
+            metricsEnabled = metricsEnabled, baseUrl = url, requestDeadline = deadline,
             priority = priority, messagePack = protocol === MessagePackHubProtocol, protocol = protocol, endpointFactory = endpoint,
         )
     }

@@ -21,14 +21,19 @@ internal class LongPollingTransport(
     private var pollNumber = 0L
     private var first = ByteArray(0)
 
-    private suspend fun poll(): ByteArray = withTimeout(POLL_TIMEOUT) {
+    private suspend fun poll(): ByteArray = target.options.deadline.run(ConnectionStage.LongPolling) {
+        withTimeout(POLL_TIMEOUT) { fetchPoll() }
+    }
+
+    private suspend fun fetchPoll(): ByteArray {
+        val token = target.freshToken()
         val response = client.get(target.url) {
-            configure()
+            configure(token)
             parameter("_", (++pollNumber).toString())
             header(HttpHeaders.CacheControl, "no-cache")
             timeout { requestTimeoutMillis = POLL_TIMEOUT }
         }
-        when (response.status) {
+        return when (response.status) {
             HttpStatusCode.OK -> response.bodyAsBytes()
             HttpStatusCode.NoContent -> throw HubClose(false, null)
             else -> throw ConnectionStageException(ConnectionStage.LongPolling, response.status.value)
@@ -62,7 +67,12 @@ internal class LongPollingTransport(
     override suspend fun close() {
         shutdown()
         try {
-            withTimeoutOrNull(3000L) { client.delete(target.url) { configure() } }
+            withTimeoutOrNull(3000L) {
+                target.options.deadline.run(ConnectionStage.LongPolling) {
+                    val token = target.freshToken()
+                    client.delete(target.url) { configure(token) }
+                }
+            }
         } catch (_: Exception) {
             // A disconnected server may already have discarded the session.
         }
