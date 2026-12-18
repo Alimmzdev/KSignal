@@ -6,6 +6,8 @@ Run `./gradlew :ksignal:jvmTest :ksignal:compileTestKotlinWasmJs :sample:install
 
 Keep protocol logic in commonMain. The library uses Kotlin explicit API mode. Declare visibility and return types for public APIs. Add a deterministic test using the fake transport for behavior changes. Avoid real credentials and live service dependencies. Discuss breaking changes in an issue first.
 
+The CI interop job runs the JVM and Flutter clients against one loopback ASP.NET Core hub. To reproduce it, start the hub as shown in [ci.yml](.github/workflows/ci.yml), set `KSIGNAL_INTEROP_URL` to its absolute /hub URL and `KSIGNAL_TRACE` to a writable absolute file path. Run `./gradlew :ksignal:jvmTest --tests dev.alimmz.ksignal.FlutterComparisonTest --rerun`, then run `flutter test` in `integration/flutter` with the same environment. The trace compares the retry schedule, connection states, endpoint selection, JSON echo and token factory activity on WebSockets and Long Polling. Keep tokens out of the trace.
+
 Contributions are accepted under Apache-2.0.
 
 See the [release guide](RELEASING.md) for signing and Maven Central staging.

@@ -10,6 +10,7 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another pro
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.18.0 | Local snapshot | [Runtime settings, HTTP token refresh and Flutter retry schedule](docs/transports.md#runtime-settings) |
 | 0.17.0 | Local snapshot | [Credential handling, diagnostics and session cleanup](docs/versions.md#v0170) |
 | 0.16.0 | Local snapshot | [Metrics, diagnostics and load testing](docs/performance.md) |
 | 0.15.0 | Local snapshot | [Custom protocols and transports](docs/extensions.md) |
@@ -64,15 +65,21 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.17.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.18.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.17.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.18.0-SNAPSHOT")
 }
 ```
 
 Supply a Ktor 3.3.1 WebSocket engine in each platform source set, for example CIO on JVM, OkHttp on Android, Darwin on iOS and JS on WasmJS. Install `WebSockets` on the injected client. Your application owns that client and closes it after all hubs stop.
+
+## Runtime settings (0.18.0 snapshot)
+
+Use `withRequestTimeout` for HTTP deadlines and `RetryPolicy.flutterDefault()` for four reconnect attempts. Adjust timing with `hub.updateKeepAlive` and `hub.updateRequestTimeout`. Use `hub.setBaseUrl` while disconnected or reconnecting.
+
+**Upgrading HTTP transports** · SSE and Long Polling now call the token factory per request. Return a cached valid token and coordinate refresh across concurrent requests. See [runtime settings](docs/transports.md#runtime-settings).
 
 ## Listen for events and reconnect
 
