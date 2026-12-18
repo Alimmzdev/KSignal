@@ -37,10 +37,12 @@ jobs:
       - name: Test JSON and MessagePack against ASP.NET Core
         env:
           KSIGNAL_INTEROP_URL: http://127.0.0.1:39511/hub
+          KSIGNAL_REPORT: ${{ runner.temp }}/signalr-report.md
         run: |
           dotnet build integration/Interop.csproj
           dotnet integration/bin/Debug/net8.0/Interop.dll --urls http://127.0.0.1:39511 &
           server=$!
           trap 'kill "$server" || true' EXIT
           curl --fail --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:39511/health
-          ./gradlew :ksignal:jvmTest --tests dev.alimmz.ksignal.InteropTest --rerun
+          ./gradlew :ksignal:jvmTest --tests dev.alimmz.ksignal.InteropTest --tests dev.alimmz.ksignal.CloudLoadTest --rerun
+          cat "$KSIGNAL_REPORT" >> "$GITHUB_STEP_SUMMARY"

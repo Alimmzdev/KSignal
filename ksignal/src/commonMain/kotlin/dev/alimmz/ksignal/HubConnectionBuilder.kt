@@ -21,6 +21,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
     private var endpoint: (suspend () -> String)? = null
     private val hooks = Lifecycle()
     private var logger = Logger {}
+    private var metricsEnabled = false
     private var diagnostics = DiagnosticLogger { _, _ -> }
     private var headers = emptyMap<String, String>()
     private var webSocketHeaders = emptyMap<String, String>()
@@ -97,6 +98,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
     fun onClosed(block: suspend HubConnection.(DisconnectInfo) -> Unit) =
         apply { hooks.closed += block }
     fun withLogger(value: Logger) = apply { logger = value }
+    fun withMetrics(enabled: Boolean = true) = apply { metricsEnabled = enabled }
     fun withDiagnostics(value: DiagnosticLogger) = apply { diagnostics = value }
     fun withNegotiationHeaders(values: Map<String, String>) = apply { headers = values.toMap() }
     fun withWebSocketHeaders(values: Map<String, String>) = apply { webSocketHeaders = values.toMap() }
@@ -147,6 +149,7 @@ class HubConnectionBuilder private constructor(private val url: String) {
             },
             retry, logger = logger, pingMs = ping, timeoutMs = timeout, hooks = hooks.snapshot(), diagnostics = diagnosticLogger,
             invocationTimeoutMs = invocationTimeout, clientResultTimeoutMs = clientResultTimeout,
+            metricsEnabled = metricsEnabled,
             priority = priority, messagePack = protocol === MessagePackHubProtocol, protocol = protocol, endpointFactory = endpoint,
         )
     }

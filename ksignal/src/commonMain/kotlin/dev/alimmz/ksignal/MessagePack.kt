@@ -44,9 +44,16 @@ internal fun Buffer.putValue(value: JsonElement, depth: Int) {
         }
         is JsonPrimitive -> when {
             value.isString -> {
-                val data = value.content.encodeToByteArray(throwOnInvalidSequence = true)
-                length(data.size, 0xa0, 32, 0xda)
-                write(data)
+                val text = value.content
+                // Most IDs, method names and property keys fit in a fixstr.
+                if (text.length < 32 && text.all { it.code < 128 }) {
+                    byte(0xa0 + text.length)
+                    writeString(text)
+                } else {
+                    val data = text.encodeToByteArray(throwOnInvalidSequence = true)
+                    length(data.size, 0xa0, 32, 0xda)
+                    write(data)
+                }
             }
             value.booleanOrNull != null -> byte(if (value.boolean) 0xc3 else 0xc2)
             value.longOrNull != null -> {

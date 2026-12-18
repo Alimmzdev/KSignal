@@ -24,11 +24,16 @@ class HubConnection internal constructor(
     @PublishedApi internal val messagePack: Boolean = false,
     private val protocol: HubProtocol = if (messagePack) MessagePackHubProtocol else JsonHubProtocol,
     private val endpointFactory: (suspend () -> String)? = null,
+    metricsEnabled: Boolean = false,
     private val diagnostics: DiagnosticLogger = DiagnosticLogger { _, _ -> },
 ) {
     private class Owner(val hub: HubConnection) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Owner>
     }
+
+    private val stats = if (metricsEnabled) MutableStateFlow(HubMetrics()) else null
+    /** Enabled by withMetrics(). Values accumulate across reconnects and restarts. */
+    val metrics: StateFlow<HubMetrics>? = stats?.asStateFlow()
 
     private val lock = Mutex()
     private val status = MutableStateFlow(HubState.Disconnected)
@@ -251,9 +256,28 @@ class HubConnection internal constructor(
         args: List<JsonElement>,
         inputs: List<HubInput> = emptyList(),
     ): JsonElement {
-        val limit = invocationTimeoutMs ?: return callOnce(target, args, inputs)
-        return withTimeoutOrNull(limit) { callOnce(target, args, inputs) }
-            ?: throw InvocationTimeoutException(limit)
+        val started = stats?.let { TimeSource.Monotonic.markNow() }
+        stats?.update { it.copy(activeCalls = it.activeCalls + 1) }
+        try {
+            val limit = invocationTimeoutMs
+            val result = if (limit == null) callOnce(target, args, inputs)
+                else withTimeoutOrNull(limit) { callOnce(target, args, inputs) }
+                    ?: throw InvocationTimeoutException(limit)
+            val duration = started?.elapsedNow()?.inWholeMicroseconds
+            stats?.update { it.copy(successfulCalls = it.successfulCalls + 1, lastCallDurationUs = duration) }
+            return result
+        } catch (e: CancellationException) {
+            stats?.update { it.copy(cancelledCalls = it.cancelledCalls + 1) }
+            throw e
+        } catch (e: Exception) {
+            val timeout = e is InvocationTimeoutException
+            stats?.update { it.copy(failedCalls = it.failedCalls + 1,
+                timedOutCalls = it.timedOutCalls + if (timeout) 1 else 0) }
+            diagnostics.record(LogLevel.Warning, if (timeout) "Invocation timed out" else "Invocation failed")
+            throw e
+        } finally {
+            stats?.update { it.copy(activeCalls = it.activeCalls - 1) }
+        }
     }
 
     private suspend fun callOnce(target: String, args: List<JsonElement>, inputs: List<HubInput>): JsonElement {
@@ -410,7 +434,12 @@ class HubConnection internal constructor(
                 val (socket, messages) = withTimeout(timeoutMs) {
                     if (endpoint == null) endpoint = atStage(ConnectionStage.Connect) { endpointFactory?.invoke() }
                     opening.endpoint = endpoint
-                    val opened = connect(opening)
+                    val raw = connect(opening)
+                    val opened = when {
+                        stats == null -> raw
+                        raw is StatefulSession -> raw.apply { observeSessions { MeteredSession(it, stats) } }
+                        else -> MeteredSession(raw, stats)
+                    }
                     transport = opened
                     opened.start(workerScope)
                     opening.stage = ConnectionStage.Handshake
@@ -422,7 +451,7 @@ class HubConnection internal constructor(
                         }
                         transmit(opened) { opened.send(handshake.toString() + RS) }
                         var batch = emptyList<JsonObject>()
-                        while (batch.isEmpty()) batch = frames.read(opened)
+                        while (batch.isEmpty()) batch = readBatch(frames, opened)
                         val response = batch.first()
                         if ("error" in response) {
                             throw ConnectionStageException(
@@ -444,6 +473,7 @@ class HubConnection internal constructor(
                     report(DisconnectInfo(DisconnectCause.Stopped, lastId))
                     status.value = HubState.Connected
                 }
+                if (ready.isCompleted) stats?.update { it.copy(reconnects = it.reconnects + 1) }
                 attempt = 0
                 diagnostics.record(LogLevel.Info, "Hub connected")
                 opening.stage = ConnectionStage.Receive
@@ -456,6 +486,11 @@ class HubConnection internal constructor(
                     is TimeoutCancellationException -> ConnectionTimeoutException(opening.stage)
                     is ConnectionException -> e
                     else -> ConnectionStageException(opening.stage)
+                }
+                if (e !is HubClose) stats?.update {
+                    it.copy(connectionFailures = it.connectionFailures + 1,
+                        lastFailureStage = (error as? ConnectionStageException)?.stage ?: opening.stage,
+                        lastHttpStatus = (error as? ConnectionStageException)?.statusCode)
                 }
                 val selected = opening.selected
                 if (!established && selected != null) {
@@ -518,10 +553,17 @@ class HubConnection internal constructor(
             runCatching { logger.log("Reconnecting") }
             diagnostics.record(LogLevel.Info, "Reconnecting")
             if (waitMs == 0L) yield() else delay(waitMs)
+            stats?.update { it.copy(reconnectAttempts = it.reconnectAttempts + 1) }
             attempt++
             endpoint = null
             candidates = priority
         }
+    }
+
+    private suspend fun readBatch(reader: HubReader, socket: TransportSession): List<JsonObject> {
+        val batch = reader.read(socket)
+        if (batch.isNotEmpty()) stats?.update { it.copy(messagesReceived = it.messagesReceived + batch.size) }
+        return batch
     }
 
     private suspend fun listen(
@@ -581,21 +623,22 @@ class HubConnection internal constructor(
                 if (type in 1..5) session?.acknowledge()
             }
             batch = try {
-                if (socket.inherentKeepAlive) reader.read(socket) else withTimeout(timeoutMs) {
+                if (socket.inherentKeepAlive) readBatch(reader, socket) else withTimeout(timeoutMs) {
                     var next = emptyList<JsonObject>()
-                    while (next.isEmpty()) next = reader.read(socket)
+                    while (next.isEmpty()) next = readBatch(reader, socket)
                     next
                 }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 if (session == null || e is HubClose) throw e
+                stats?.update { it.copy(reconnectAttempts = it.reconnectAttempts + 1) }
                 status.value = HubState.Reconnecting
                 diagnostics.record(LogLevel.Info, "Resuming WebSocket session")
                 reader = HubReader(messagePack, handshake = false)
                 val replay = withTimeout(timeoutMs) {
                     session.recover()
                     var messages = emptyList<JsonObject>()
-                    while (messages.isEmpty()) messages = reader.read(socket)
+                    while (messages.isEmpty()) messages = readBatch(reader, socket)
                     val first = messages.first()
                     if (first["type"]?.jsonPrimitive?.int == 7) {
                         throw HubClose(first["allowReconnect"]?.jsonPrimitive?.booleanOrNull == true,
@@ -606,6 +649,8 @@ class HubConnection internal constructor(
                     messages.drop(1)
                 }
                 currentCoroutineContext().ensureActive()
+                stats?.update { it.copy(reconnects = it.reconnects + 1, statefulResumes = it.statefulResumes + 1) }
+                diagnostics.record(LogLevel.Info, "WebSocket session resumed")
                 status.value = HubState.Connected
                 replay
             }

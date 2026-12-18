@@ -6,6 +6,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.16.0](#v0160) | Metrics and load testing | `0.16.0-SNAPSHOT` | [70d5e11](https://github.com/Alimmzdev/SignalR-Klient/tree/70d5e1157e3a1f083f28d00e9176bd7b551dba25) |
 | [0.15.0](#v0150) | Custom protocols and transports | `0.15.0-SNAPSHOT` | [bb43644](https://github.com/Alimmzdev/SignalR-Klient/tree/bb436442a3ad3d0c9b0a5ed26873f58cd9c1c8b6) |
 | [0.14.0](#v0140) | Multiple uploads and duplex streaming | `0.14.0-SNAPSHOT` | [6250d16](https://github.com/Alimmzdev/SignalR-Klient/tree/6250d16c8ef2cb4e54eb9e68f0fbf6c85d045b94) |
 | [0.13.0](#v0130) | Custom retry policies and dynamic URLs | `0.13.0-SNAPSHOT` | [500a215](https://github.com/Alimmzdev/SignalR-Klient/tree/500a215bd57d45d8d7d04afbe50c071ac294690f) |
@@ -24,12 +25,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try custom protocols, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try metrics, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git
 cd SignalR-Klient
-git switch --detach bb436442a3ad3d0c9b0a5ed26873f58cd9c1c8b6
+git switch --detach 70d5e1157e3a1f083f28d00e9176bd7b551dba25
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -39,13 +40,17 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.15.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.16.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.16.0 · Metrics and performance {#v0160}
+
+Enable [metrics](./performance) with `withMetrics()`. This version also avoids copying complete JSON frames through a scratch buffer and writes short ASCII MessagePack strings directly. CI compares both protocols against ASP.NET Core and tests concurrent shutdown.
 
 ## 0.15.0 · Custom protocols and transports {#v0150}
 

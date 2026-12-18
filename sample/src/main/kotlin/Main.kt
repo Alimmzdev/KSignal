@@ -32,6 +32,7 @@ fun main() = runBlocking<Unit> {
     }
     val hub = HubConnectionBuilder.create(url)
         .withHttpClient(client)
+        .withMetrics(System.getenv("METRICS") == "true")
         .apply { if (System.getenv("MESSAGE_PACK") == "true") withMessagePack() }
         .withTransport(when {
             System.getenv("SSE") == "true" -> HubTransport.ServerSentEvents
@@ -57,6 +58,7 @@ fun main() = runBlocking<Unit> {
         println("Transport: ${hub.activeTransport.value}")
         hub.invoke<Unit>("JoinRoom", room)
         println("Joined room")
+        hub.metrics?.let { println(it.value) }
         if (System.getenv("STREAM_DEMO") == "true") {
             hub.stream<Int>("Counter", 100).take(3).collect { println("Counter: $it") }
         }
