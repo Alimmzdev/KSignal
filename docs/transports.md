@@ -140,6 +140,10 @@ Stateful reconnect requires negotiated WebSockets. The builder rejects direct We
 2. Peers exchange Sequence messages and replay unacknowledged messages. The client drops duplicates and rejects sequence gaps. A successful resume keeps the same connection ID and group membership. Watch `state` for this transition.
 3. If resumption fails, pending calls and streams fail. With automatic reconnect enabled, a new session can start with backoff. Only this full reconnect runs the reconnect callbacks. Rejoin groups in `onReconnected`. The old buffer is never replayed into a fresh session.
 
+Starting with [0.17.0](./versions#v0170), a resume refreshes application credentials through the token factory. If the factory returns no token, the client suppresses stale URL and header credentials from the previous authenticated socket. A token issued during negotiation stays with that session, even when its value matches the original token. A change of origin also disables the application token factory for that resume. A full reconnect starts fresh.
+
+Malformed payloads that fail decoding end the session. Automatic reconnect can still establish a new session.
+
 The client retains up to 100,000 encoded bytes by default. A call that would exceed the limit raises `ReplayBufferFullException` before sending. Acknowledgements free space. The server has a separate buffer. Acknowledgements track protocol receipt, not completion of application work. Persist a cursor or refresh application state after a full reconnect if gaps matter.
 
 The [integration test](./messagepack#run-the-integration-test) aborts a WebSocket during a hub call and checks ordered events, the original result and a subsequent call for both protocols.
