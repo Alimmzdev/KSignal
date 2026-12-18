@@ -10,6 +10,7 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another pro
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 0.19.0 | Local snapshot | [Toggle hub message logging](docs/performance.md#message-content-logging) |
 | 0.18.0 | Local snapshot | [Runtime settings, HTTP token refresh and Flutter retry schedule](docs/transports.md#runtime-settings) |
 | 0.17.0 | Local snapshot | [Credential handling, diagnostics and session cleanup](docs/versions.md#v0170) |
 | 0.16.0 | Local snapshot | [Metrics, diagnostics and load testing](docs/performance.md) |
@@ -65,11 +66,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.18.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the 0.19.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.18.0-SNAPSHOT")
+    implementation("dev.alimmz:ksignal:0.19.0-SNAPSHOT")
 }
 ```
 
@@ -128,6 +129,10 @@ suspend fun listen(
 ## Authentication and diagnostics (since 0.3.0)
 
 Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
+
+### Message content logging (0.19.0 snapshot)
+
+Configure `withDiagnostics` and set `hub.logMessageContent = true` to inspect sent and received messages at Debug level. Set it to `false` without restarting the hub. This is off by default. Application data can contain secrets. Read the [redaction limits and example](docs/performance.md#message-content-logging) before enabling it.
 
 ## Connection metrics (0.16.0 snapshot)
 
@@ -329,7 +334,7 @@ When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 - `send("Notify", args)` returns after sending. `invoke<T>` waits for a matching completion. Catch `CompletionException` for hub errors and `ConnectionException` for connection failures. Wrap calls in `withTimeout` for application deadlines. Calls in flight fail on disconnect and are never replayed.
 - `on<T>` decodes a single event argument in order with no replay. Collectors belong to the calling scope. Messages are limited to 1,048,576 UTF-16 code units. A backlog above 256 queued events closes the connection to avoid unbounded memory use.
 - `state` is a StateFlow of Disconnected, Connecting, Connected, Reconnecting and Disconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.
-- `withKeepAlive(15000, 30000)` sets the default ping interval and inbound timeout in milliseconds. For WebSockets and SSE the server must also send keepalives. Long Polling uses a separate 120-second poll deadline. The logger is silent unless configured with `withLogger`.
+- `withKeepAlive(15000, 30000)` sets the default ping interval and inbound timeout in milliseconds. For WebSockets and SSE the server must also send keepalives. Long Polling uses a separate 120-second poll deadline. The logger is silent unless configured with `withLogger` or `withDiagnostics`.
 - JSON protocol v1 supports invocation, completion, ping and close. The snapshot supports streaming in both directions. The 0.10.0 snapshot also supports MessagePack v1.
 
 ## Development
