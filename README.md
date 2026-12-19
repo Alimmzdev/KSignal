@@ -6,6 +6,12 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another KSi
 
 [Documentation](https://ksignal.alimmz.dev) · [Maven Central 0.2.0](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.2.0) · [Apache-2.0](LICENSE)
 
+## Run the Compose sample
+
+The [Compose Multiplatform app](composeApp/README.md) shares its UI between Android and desktop. Connect to the local .NET hub, send an echo and watch connection state changes. Run `./gradlew -PruntimeChecks :composeApp:run` for desktop.
+
+The [runtime workflow](.github/workflows/runtime.yml) tests the SDK on an Android emulator and in headless Chrome. Both clients exercise three forced WebSocket interruptions against ASP.NET Core. See [runtime and memory checks](docs/performance.md#runtime-checks).
+
 ## Choose a version
 
 | Version | Availability | Added in this version |

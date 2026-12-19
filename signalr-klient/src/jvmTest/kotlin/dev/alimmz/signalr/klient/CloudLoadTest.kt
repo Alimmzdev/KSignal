@@ -34,6 +34,34 @@ class CloudLoadTest {
         return WeakReference(hub)
     }
 
+    private suspend fun cycleConnections(client: HttpClient, url: String): WeakReference<HubConnection> {
+        val resumed = kotlinx.coroutines.channels.Channel<Unit>(10)
+        val hub = HubConnectionBuilder.create(url).withHttpClient(client)
+            .withAutomaticReconnect(RetryPolicy.delays(50, 250, 1_000))
+            .withInvocationTimeout(5_000).withMetrics()
+            .onReconnected { resumed.send(Unit) }.build()
+        val metrics = checkNotNull(hub.metrics)
+        repeat(10) { cycle ->
+            try {
+                hub.start()
+                val before = assertNotNull(hub.connectionId)
+                assertFailsWith<ConnectionException> { hub.invoke<String>("Interrupt") }
+                withTimeout(10_000) { resumed.receive() }
+                assertNotEquals(before, assertNotNull(hub.connectionId))
+                assertEquals("cycle-$cycle", hub.invoke<String>("Echo", "cycle-$cycle"))
+            } finally {
+                hub.stop()
+            }
+            assertEquals(HubState.Disconnected, hub.state.value)
+            assertNull(hub.connectionId)
+            assertEquals(0, metrics.value.activeCalls)
+        }
+        assertEquals(10L, metrics.value.reconnects)
+        assertEquals(10L, metrics.value.successfulCalls)
+        assertEquals(10L, metrics.value.failedCalls)
+        return WeakReference(hub)
+    }
+
     @Test fun compareProtocols() {
         val url = System.getenv("KSIGNAL_INTEROP_URL") ?: return
         val report = mutableListOf(
@@ -90,6 +118,7 @@ class CloudLoadTest {
                         } finally { hub.stop() }
                         assertEquals(HubState.Disconnected, hub.state.value)
                     }
+                    val cycled = cycleConnections(client, url)
                     val stopped = List(20) { stopDuringCalls(client, url) }
                     // Collection timing is VM-dependent. Report observations without a flaky GC assertion.
                     delay(300)
@@ -98,6 +127,8 @@ class CloudLoadTest {
                     System.gc()
                     delay(200)
                     report += "\nJVM weak references cleared after concurrent stops: ${stopped.count { it.get() == null }}/20."
+                    report += "\n10 disconnect/reconnect/restart cycles passed. No pending calls after stop."
+                    report += " Reused JVM hub collected: ${cycled.get() == null}."
                 } finally { client.close() }
             }
         }
