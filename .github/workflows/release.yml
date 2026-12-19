@@ -48,3 +48,20 @@ jobs:
             [[ -n "${!key:-}" ]] || { echo "Missing secret for $name"; exit 1; }
           done
           ./gradlew --no-daemon --no-configuration-cache -PreleaseVersion="$VERSION" :signalr-klient:publishToMavenCentral
+
+  notify-klibs:
+    needs: stage
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 3
+    steps:
+      # Same contract as JetBrains/klibs-io notifier-plugin. No signing or Central credentials.
+      - name: Request Klibs.io indexing
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          payload=$(jq -cn --arg version "$version" '{groupId:"dev.alimmz", artifactId:"signalr-klient", version:$version}')
+          echo "[Check Klibs.io indexing](https://klibs.io/package/dev.alimmz/signalr-klient/$version/status)" >> "$GITHUB_STEP_SUMMARY"
+          curl --fail-with-body --silent --show-error --connect-timeout 10 --max-time 25 --retry 2 \
+            --json "$payload" https://api.klibs.io/notify/artifacts
