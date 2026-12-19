@@ -37,6 +37,8 @@ The release workflow stages a signed Kotlin Multiplatform publication under `dev
 
 ## Stage and publish
 
+Before tagging, move the relevant [Unreleased](CHANGELOG.md#unreleased) entries under the new version and UTC release date. Link the version to its GitHub Release and update the Unreleased comparison to start at the new tag.
+
 Review the main branch, confirm CI passes, update the README for the planned version and check that Central has no existing release for those coordinates. From a clean, current checkout of main, use an unused version.
 
 ```sh
