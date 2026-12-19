@@ -116,7 +116,7 @@ Cancel the listener with `listener.cancel()` or cancel its owning scope. Enable 
 
 ## Releases and compatibility
 
-[Release notes](https://github.com/Alimmzdev/SignalR-Klient/releases/tag/v1.0.0-RC1) · [Versions and upgrade notes](docs/versions.md) · [Migration from 0.x](docs/migration.md)
+[Changelog](CHANGELOG.md) · [Release notes](https://github.com/Alimmzdev/SignalR-Klient/releases/tag/v1.0.0-RC1) · [Versions and upgrade notes](docs/versions.md) · [Migration from 0.x](docs/migration.md)
 
 <details>
 <summary>Version history and first appearance of each feature</summary>
