@@ -11,7 +11,7 @@ dependencyResolutionManagement {
         google()
     }
 }
-rootProject.name = "SignalR Klient"
+rootProject.name = "signalr-klient-root"
 include(":signalr-klient", ":sample")
 
 if (providers.gradleProperty("runtimeChecks").isPresent) {
