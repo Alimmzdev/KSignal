@@ -8,6 +8,7 @@ import org.junit.Test
 
 class AndroidTest {
     @Test fun reconnect() = runBlocking {
+        check(java.net.URL("http://127.0.0.1:39518/health").readText() == "ready")
         probe(HttpClient(OkHttp) { install(WebSockets) })
     }
 }

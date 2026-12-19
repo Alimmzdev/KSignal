@@ -40,5 +40,9 @@ jobs:
           script: |
             adb reverse tcp:39518 tcp:39518
             ./gradlew -PruntimeChecks :composeApp:connectedDebugAndroidTest
+      - name: Verify four WebSocket upgrades on the local hub
+        run: |
+          grep "Request finished.*/hub .* 101 " "$RUNNER_TEMP/hub.log"
+          test "$(grep -c "Request finished.*/hub .* 101 " "$RUNNER_TEMP/hub.log")" -ge 4
       - if: failure()
         run: tail -60 "$RUNNER_TEMP/hub.log"

@@ -77,3 +77,11 @@ Get-Content $env:KSIGNAL_REPORT
 Each protocol uses WebSockets with metrics enabled. After 200 warmups, 32 workers verify 2,000 Echo calls with unique multilingual strings. The report includes throughput, median and 95th percentile round-trip time and framed bytes. A separate burst launches 1,000 coroutines on one connection per protocol. The test also races calls against concurrent stop requests on 20 connections. Weak-reference collection is observational because JVM garbage collection timing varies.
 
 The common tests simulate 50 transport drops with 20 pending calls each. They verify session cleanup and that no calls remain active. CI checks correctness without fixed speed thresholds. Shared runners, JVM warmup and protocol order influence results. Measure on target devices before making mobile performance or battery claims.
+
+## Runtime checks
+
+[Runtime CI](https://github.com/Alimmzdev/SignalR-Klient/actions/workflows/runtime.yml) starts ASP.NET Core 8 on each Linux runner. An Android API 34 emulator using Ktor OkHttp and Chrome Headless using Ktor JS run the same direct WebSocket probe. The hub aborts each live connection three times. The probe checks reconnect callbacks, a multilingual echo before and after each interruption, and shutdown with no active calls. This covers transport loss while the device remains online.
+
+The JVM load job also reuses one negotiated hub for ten start, interrupt, reconnect and stop cycles. Each pending invocation must fail on disconnect. Each recovery must produce a new connection ID and a working echo. The job checks active calls after each stop and reports whether the reused hub was garbage collected. These observations do not establish leak freedom on other runtimes.
+
+See the [Compose sample and test commands](https://github.com/Alimmzdev/SignalR-Klient/tree/main/composeApp) for local setup.
