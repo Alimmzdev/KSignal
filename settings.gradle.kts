@@ -12,4 +12,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "SignalR Klient"
-include(":ksignal", ":sample")
+include(":signalr-klient", ":sample")

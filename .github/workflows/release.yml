@@ -32,7 +32,7 @@ jobs:
         with:
           cache-disabled: true
       - name: Test and compile
-        run: ./gradlew --no-daemon :ksignal:jvmTest :ksignal:iosSimulatorArm64Test :ksignal:compileAndroidMain :ksignal:compileTestKotlinWasmJs
+        run: ./gradlew --no-daemon :signalr-klient:checkLegacyAbi :signalr-klient:jvmTest :signalr-klient:iosSimulatorArm64Test :signalr-klient:compileAndroidMain :signalr-klient:compileTestKotlinWasmJs
       - name: Sign and stage for manual approval in Central Portal
         shell: bash
         env:
@@ -46,4 +46,4 @@ jobs:
             key="ORG_GRADLE_PROJECT_$name"
             [[ -n "${!key:-}" ]] || { echo "Missing secret for $name"; exit 1; }
           done
-          ./gradlew --no-daemon --no-configuration-cache -PreleaseVersion="$VERSION" :ksignal:publishToMavenCentral
+          ./gradlew --no-daemon --no-configuration-cache -PreleaseVersion="$VERSION" :signalr-klient:publishToMavenCentral

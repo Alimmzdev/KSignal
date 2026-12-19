@@ -1,0 +1,413 @@
+public final class dev/alimmz/signalr/klient/ArgumentsKt {
+	public static final fun arguments (Ljava/lang/Object;[Ljava/lang/Object;Z)Ljava/util/List;
+}
+
+public final class dev/alimmz/signalr/klient/Backoff : dev/alimmz/signalr/klient/RetryPolicy {
+	public fun <init> ()V
+	public fun <init> (JJD)V
+	public synthetic fun <init> (JJDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun delayMs (I)J
+	public fun nextDelayMs (Ldev/alimmz/signalr/klient/RetryContext;)Ljava/lang/Long;
+}
+
+public final class dev/alimmz/signalr/klient/ClientResultException : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getPublicMessage ()Ljava/lang/String;
+}
+
+public final class dev/alimmz/signalr/klient/CompletionException : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getServerError ()Ljava/lang/String;
+}
+
+public class dev/alimmz/signalr/klient/ConnectionException : java/lang/Exception {
+	public fun <init> ()V
+}
+
+public final class dev/alimmz/signalr/klient/ConnectionStage : java/lang/Enum {
+	public static final field Authentication Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static final field Connect Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static final field Handshake Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static final field LongPolling Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static final field Negotiation Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static final field Receive Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static final field Send Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static final field ServerSentEvents Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static final field WebSocket Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/alimmz/signalr/klient/ConnectionStage;
+	public static fun values ()[Ldev/alimmz/signalr/klient/ConnectionStage;
+}
+
+public final class dev/alimmz/signalr/klient/ConnectionStageException : dev/alimmz/signalr/klient/ConnectionException {
+	public final fun getServerError ()Ljava/lang/String;
+	public final fun getStage ()Ldev/alimmz/signalr/klient/ConnectionStage;
+	public final fun getStatusCode ()Ljava/lang/Integer;
+}
+
+public final class dev/alimmz/signalr/klient/ConnectionTimeoutException : dev/alimmz/signalr/klient/ConnectionException {
+	public final fun getStage ()Ldev/alimmz/signalr/klient/ConnectionStage;
+}
+
+public abstract interface class dev/alimmz/signalr/klient/DiagnosticLogger {
+	public abstract fun log (Ldev/alimmz/signalr/klient/LogLevel;Ljava/lang/String;)V
+}
+
+public final class dev/alimmz/signalr/klient/DisconnectCause : java/lang/Enum {
+	public static final field ConnectionLost Ldev/alimmz/signalr/klient/DisconnectCause;
+	public static final field ServerClose Ldev/alimmz/signalr/klient/DisconnectCause;
+	public static final field Stopped Ldev/alimmz/signalr/klient/DisconnectCause;
+	public static final field Timeout Ldev/alimmz/signalr/klient/DisconnectCause;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/alimmz/signalr/klient/DisconnectCause;
+	public static fun values ()[Ldev/alimmz/signalr/klient/DisconnectCause;
+}
+
+public final class dev/alimmz/signalr/klient/DisconnectInfo {
+	public fun <init> (Ldev/alimmz/signalr/klient/DisconnectCause;Ljava/lang/String;Ljava/lang/String;Ldev/alimmz/signalr/klient/ConnectionException;)V
+	public synthetic fun <init> (Ldev/alimmz/signalr/klient/DisconnectCause;Ljava/lang/String;Ljava/lang/String;Ldev/alimmz/signalr/klient/ConnectionException;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/alimmz/signalr/klient/DisconnectCause;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/alimmz/signalr/klient/ConnectionException;
+	public final fun copy (Ldev/alimmz/signalr/klient/DisconnectCause;Ljava/lang/String;Ljava/lang/String;Ldev/alimmz/signalr/klient/ConnectionException;)Ldev/alimmz/signalr/klient/DisconnectInfo;
+	public static synthetic fun copy$default (Ldev/alimmz/signalr/klient/DisconnectInfo;Ldev/alimmz/signalr/klient/DisconnectCause;Ljava/lang/String;Ljava/lang/String;Ldev/alimmz/signalr/klient/ConnectionException;ILjava/lang/Object;)Ldev/alimmz/signalr/klient/DisconnectInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ldev/alimmz/signalr/klient/DisconnectCause;
+	public final fun getConnectionId ()Ljava/lang/String;
+	public final fun getFailure ()Ldev/alimmz/signalr/klient/ConnectionException;
+	public final fun getServerError ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/alimmz/signalr/klient/ExtensionsKt {
+	public static final fun configureWebSocket (Ldev/alimmz/signalr/klient/TransportContext;Lio/ktor/client/request/HttpRequestBuilder;)V
+}
+
+public final class dev/alimmz/signalr/klient/HubConnection {
+	public final fun call (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun call$default (Ldev/alimmz/signalr/klient/HubConnection;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getActiveTransport ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getConnectionId ()Ljava/lang/String;
+	public final fun getConnectionIds ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getJson ()Lkotlinx/serialization/json/Json;
+	public final fun getLogMessageContent ()Z
+	public final fun getMessagePack ()Z
+	public final fun getMetrics ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getTransportFailures ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun listen (Lkotlinx/coroutines/CoroutineScope;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)Lkotlinx/coroutines/Job;
+	public final fun off (Ljava/lang/String;)V
+	public final fun off (Lkotlinx/coroutines/Job;)V
+	public final fun onArguments (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+	public final fun registerResult (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)Ldev/alimmz/signalr/klient/ResultRegistration;
+	public final fun send (Ljava/lang/String;Ljava/lang/Object;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun send (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun send$default (Ldev/alimmz/signalr/klient/HubConnection;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun setBaseUrl (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setLogMessageContent (Z)V
+	public final fun start (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun stop (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun streamItems (Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun streamItems$default (Ldev/alimmz/signalr/klient/HubConnection;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun updateKeepAlive (JJ)V
+	public final fun updateRequestTimeout (Ljava/lang/Long;)V
+}
+
+public final class dev/alimmz/signalr/klient/HubConnectionBuilder {
+	public static final field Companion Ldev/alimmz/signalr/klient/HubConnectionBuilder$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun build ()Ldev/alimmz/signalr/klient/HubConnection;
+	public final fun onClosed (Lkotlin/jvm/functions/Function3;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun onReconnected (Lkotlin/jvm/functions/Function2;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun onReconnecting (Lkotlin/jvm/functions/Function3;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun skipNegotiation (Z)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public static synthetic fun skipNegotiation$default (Ldev/alimmz/signalr/klient/HubConnectionBuilder;ZILjava/lang/Object;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withAccessTokenFactory (Lkotlin/jvm/functions/Function1;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withAutomaticReconnect (ILdev/alimmz/signalr/klient/RetryPolicy;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withAutomaticReconnect (Ldev/alimmz/signalr/klient/Backoff;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withAutomaticReconnect (Ldev/alimmz/signalr/klient/RetryPolicy;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public static synthetic fun withAutomaticReconnect$default (Ldev/alimmz/signalr/klient/HubConnectionBuilder;ILdev/alimmz/signalr/klient/RetryPolicy;ILjava/lang/Object;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public static synthetic fun withAutomaticReconnect$default (Ldev/alimmz/signalr/klient/HubConnectionBuilder;Ldev/alimmz/signalr/klient/Backoff;ILjava/lang/Object;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withAutomaticTransportFallback ([Ldev/alimmz/signalr/klient/HubTransport;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withClientResultTimeout (J)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withDiagnostics (Ldev/alimmz/signalr/klient/DiagnosticLogger;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withHttpClient (Lio/ktor/client/HttpClient;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withHubProtocol (Ldev/alimmz/signalr/klient/HubProtocol;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withInvocationTimeout (J)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withKeepAlive (JJ)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withLogger (Ldev/alimmz/signalr/klient/Logger;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withMessageContentLogging (Z)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public static synthetic fun withMessageContentLogging$default (Ldev/alimmz/signalr/klient/HubConnectionBuilder;ZILjava/lang/Object;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withMessagePack ()Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withMetrics (Z)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public static synthetic fun withMetrics$default (Ldev/alimmz/signalr/klient/HubConnectionBuilder;ZILjava/lang/Object;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withNegotiationHeaders (Ljava/util/Map;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withRequestTimeout (J)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withStatefulReconnect (I)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public static synthetic fun withStatefulReconnect$default (Ldev/alimmz/signalr/klient/HubConnectionBuilder;IILjava/lang/Object;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withTransport (Ldev/alimmz/signalr/klient/HubTransport;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withTransport (Ldev/alimmz/signalr/klient/Transport;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withTrustedRedirectOrigins ([Ljava/lang/String;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withUrlFactory ([Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withWebSocketAuthentication (Ldev/alimmz/signalr/klient/WebSocketAuthentication;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+	public final fun withWebSocketHeaders (Ljava/util/Map;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+}
+
+public final class dev/alimmz/signalr/klient/HubConnectionBuilder$Companion {
+	public final fun create (Ljava/lang/String;)Ldev/alimmz/signalr/klient/HubConnectionBuilder;
+}
+
+public abstract interface class dev/alimmz/signalr/klient/HubDecoder {
+	public abstract fun feed ([B)Ljava/util/List;
+}
+
+public final class dev/alimmz/signalr/klient/HubInput {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/alimmz/signalr/klient/HubMetrics {
+	public fun <init> ()V
+	public fun <init> (JJJJJJJIJJJJLjava/lang/Long;JLdev/alimmz/signalr/klient/ConnectionStage;Ljava/lang/Integer;)V
+	public synthetic fun <init> (JJJJJJJIJJJJLjava/lang/Long;JLdev/alimmz/signalr/klient/ConnectionStage;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component10 ()J
+	public final fun component11 ()J
+	public final fun component12 ()J
+	public final fun component13 ()Ljava/lang/Long;
+	public final fun component14 ()J
+	public final fun component15 ()Ldev/alimmz/signalr/klient/ConnectionStage;
+	public final fun component16 ()Ljava/lang/Integer;
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()J
+	public final fun component8 ()I
+	public final fun component9 ()J
+	public final fun copy (JJJJJJJIJJJJLjava/lang/Long;JLdev/alimmz/signalr/klient/ConnectionStage;Ljava/lang/Integer;)Ldev/alimmz/signalr/klient/HubMetrics;
+	public static synthetic fun copy$default (Ldev/alimmz/signalr/klient/HubMetrics;JJJJJJJIJJJJLjava/lang/Long;JLdev/alimmz/signalr/klient/ConnectionStage;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/alimmz/signalr/klient/HubMetrics;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActiveCalls ()I
+	public final fun getBytesReceived ()J
+	public final fun getBytesSent ()J
+	public final fun getCancelledCalls ()J
+	public final fun getConnectionFailures ()J
+	public final fun getFailedCalls ()J
+	public final fun getLastCallDurationUs ()Ljava/lang/Long;
+	public final fun getLastFailureStage ()Ldev/alimmz/signalr/klient/ConnectionStage;
+	public final fun getLastHttpStatus ()Ljava/lang/Integer;
+	public final fun getMessagesReceived ()J
+	public final fun getMessagesSent ()J
+	public final fun getReconnectAttempts ()J
+	public final fun getReconnects ()J
+	public final fun getStatefulResumes ()J
+	public final fun getSuccessfulCalls ()J
+	public final fun getTimedOutCalls ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/alimmz/signalr/klient/HubProtocol {
+	public abstract fun encode (Lkotlinx/serialization/json/JsonObject;)[B
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getTransferFormat ()Ldev/alimmz/signalr/klient/TransferFormat;
+	public fun getVersion ()I
+	public abstract fun newDecoder ()Ldev/alimmz/signalr/klient/HubDecoder;
+}
+
+public final class dev/alimmz/signalr/klient/HubProtocol$DefaultImpls {
+	public static fun getVersion (Ldev/alimmz/signalr/klient/HubProtocol;)I
+}
+
+public final class dev/alimmz/signalr/klient/HubState : java/lang/Enum {
+	public static final field Connected Ldev/alimmz/signalr/klient/HubState;
+	public static final field Connecting Ldev/alimmz/signalr/klient/HubState;
+	public static final field Disconnected Ldev/alimmz/signalr/klient/HubState;
+	public static final field Disconnecting Ldev/alimmz/signalr/klient/HubState;
+	public static final field Reconnecting Ldev/alimmz/signalr/klient/HubState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/alimmz/signalr/klient/HubState;
+	public static fun values ()[Ldev/alimmz/signalr/klient/HubState;
+}
+
+public final class dev/alimmz/signalr/klient/HubTransport : java/lang/Enum {
+	public static final field Custom Ldev/alimmz/signalr/klient/HubTransport;
+	public static final field LongPolling Ldev/alimmz/signalr/klient/HubTransport;
+	public static final field ServerSentEvents Ldev/alimmz/signalr/klient/HubTransport;
+	public static final field WebSockets Ldev/alimmz/signalr/klient/HubTransport;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/alimmz/signalr/klient/HubTransport;
+	public static fun values ()[Ldev/alimmz/signalr/klient/HubTransport;
+}
+
+public final class dev/alimmz/signalr/klient/InvocationTimeoutException : java/lang/Exception {
+	public fun <init> (J)V
+	public final fun getTimeoutMs ()J
+}
+
+public final class dev/alimmz/signalr/klient/JsonHubProtocol : dev/alimmz/signalr/klient/HubProtocol {
+	public static final field INSTANCE Ldev/alimmz/signalr/klient/JsonHubProtocol;
+	public fun encode (Lkotlinx/serialization/json/JsonObject;)[B
+	public fun getName ()Ljava/lang/String;
+	public fun getTransferFormat ()Ldev/alimmz/signalr/klient/TransferFormat;
+	public fun getVersion ()I
+	public fun newDecoder ()Ldev/alimmz/signalr/klient/HubDecoder;
+}
+
+public final class dev/alimmz/signalr/klient/LogLevel : java/lang/Enum {
+	public static final field Debug Ldev/alimmz/signalr/klient/LogLevel;
+	public static final field Info Ldev/alimmz/signalr/klient/LogLevel;
+	public static final field Warning Ldev/alimmz/signalr/klient/LogLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/alimmz/signalr/klient/LogLevel;
+	public static fun values ()[Ldev/alimmz/signalr/klient/LogLevel;
+}
+
+public abstract interface class dev/alimmz/signalr/klient/Logger {
+	public abstract fun log (Ljava/lang/String;)V
+}
+
+public final class dev/alimmz/signalr/klient/MessagePackExtension {
+	public fun <init> (I[B)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()[B
+	public final fun getType ()I
+	public fun hashCode ()I
+}
+
+public final class dev/alimmz/signalr/klient/MessagePackHubProtocol : dev/alimmz/signalr/klient/HubProtocol {
+	public static final field INSTANCE Ldev/alimmz/signalr/klient/MessagePackHubProtocol;
+	public fun encode (Lkotlinx/serialization/json/JsonObject;)[B
+	public fun getName ()Ljava/lang/String;
+	public fun getTransferFormat ()Ldev/alimmz/signalr/klient/TransferFormat;
+	public fun getVersion ()I
+	public fun newDecoder ()Ldev/alimmz/signalr/klient/HubDecoder;
+}
+
+public final class dev/alimmz/signalr/klient/MessagePackTimestamp {
+	public fun <init> (JI)V
+	public synthetic fun <init> (JIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()I
+	public final fun copy (JI)Ldev/alimmz/signalr/klient/MessagePackTimestamp;
+	public static synthetic fun copy$default (Ldev/alimmz/signalr/klient/MessagePackTimestamp;JIILjava/lang/Object;)Ldev/alimmz/signalr/klient/MessagePackTimestamp;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEpochSeconds ()J
+	public final fun getNanoseconds ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/alimmz/signalr/klient/MessagePackValuesKt {
+	public static final fun specialPayload (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public static final fun specialValue (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonArray;
+}
+
+public final class dev/alimmz/signalr/klient/ReplayBufferFullException : dev/alimmz/signalr/klient/ConnectionException {
+}
+
+public final class dev/alimmz/signalr/klient/ResultRegistration {
+	public final fun dispose ()V
+}
+
+public final class dev/alimmz/signalr/klient/RetryContext {
+	public fun <init> (IJLdev/alimmz/signalr/klient/DisconnectInfo;)V
+	public final fun component1 ()I
+	public final fun component2 ()J
+	public final fun component3 ()Ldev/alimmz/signalr/klient/DisconnectInfo;
+	public final fun copy (IJLdev/alimmz/signalr/klient/DisconnectInfo;)Ldev/alimmz/signalr/klient/RetryContext;
+	public static synthetic fun copy$default (Ldev/alimmz/signalr/klient/RetryContext;IJLdev/alimmz/signalr/klient/DisconnectInfo;ILjava/lang/Object;)Ldev/alimmz/signalr/klient/RetryContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElapsedMs ()J
+	public final fun getLastFailure ()Ldev/alimmz/signalr/klient/DisconnectInfo;
+	public final fun getPreviousRetryCount ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/alimmz/signalr/klient/RetryPolicy {
+	public static final field Companion Ldev/alimmz/signalr/klient/RetryPolicy$Companion;
+	public abstract fun nextDelayMs (Ldev/alimmz/signalr/klient/RetryContext;)Ljava/lang/Long;
+}
+
+public final class dev/alimmz/signalr/klient/RetryPolicy$Companion {
+	public final fun delays ([J)Ldev/alimmz/signalr/klient/RetryPolicy;
+	public final fun flutterDefault ()Ldev/alimmz/signalr/klient/RetryPolicy;
+}
+
+public final class dev/alimmz/signalr/klient/StreamBufferOverflowException : java/lang/Exception {
+}
+
+public final class dev/alimmz/signalr/klient/TransferFormat : java/lang/Enum {
+	public static final field Binary Ldev/alimmz/signalr/klient/TransferFormat;
+	public static final field Text Ldev/alimmz/signalr/klient/TransferFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/alimmz/signalr/klient/TransferFormat;
+	public static fun values ()[Ldev/alimmz/signalr/klient/TransferFormat;
+}
+
+public abstract interface class dev/alimmz/signalr/klient/Transport {
+	public abstract fun connect (Ldev/alimmz/signalr/klient/TransportContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getName ()Ljava/lang/String;
+}
+
+public final class dev/alimmz/signalr/klient/Transport$DefaultImpls {
+	public static fun getName (Ldev/alimmz/signalr/klient/Transport;)Ljava/lang/String;
+}
+
+public final class dev/alimmz/signalr/klient/TransportContext {
+	public final fun getAccessToken ()Ljava/lang/String;
+	public final fun getAuthentication ()Ldev/alimmz/signalr/klient/WebSocketAuthentication;
+	public final fun getClient ()Lio/ktor/client/HttpClient;
+	public final fun getConnectionId ()Ljava/lang/String;
+	public final fun getTransferFormat ()Ldev/alimmz/signalr/klient/TransferFormat;
+	public final fun getUrl ()Lio/ktor/http/Url;
+	public final fun getWebSocketHeaders ()Ljava/util/Map;
+}
+
+public final class dev/alimmz/signalr/klient/TransportFailure {
+	public fun <init> (Ldev/alimmz/signalr/klient/HubTransport;Ldev/alimmz/signalr/klient/ConnectionException;)V
+	public final fun component1 ()Ldev/alimmz/signalr/klient/HubTransport;
+	public final fun component2 ()Ldev/alimmz/signalr/klient/ConnectionException;
+	public final fun copy (Ldev/alimmz/signalr/klient/HubTransport;Ldev/alimmz/signalr/klient/ConnectionException;)Ldev/alimmz/signalr/klient/TransportFailure;
+	public static synthetic fun copy$default (Ldev/alimmz/signalr/klient/TransportFailure;Ldev/alimmz/signalr/klient/HubTransport;Ldev/alimmz/signalr/klient/ConnectionException;ILjava/lang/Object;)Ldev/alimmz/signalr/klient/TransportFailure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/alimmz/signalr/klient/ConnectionException;
+	public final fun getTransport ()Ldev/alimmz/signalr/klient/HubTransport;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/alimmz/signalr/klient/TransportSession {
+	public fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getConnectionId ()Ljava/lang/String;
+	public fun getInherentKeepAlive ()Z
+	public fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun readBytes (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun send (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun sendBinary ([BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun shutdown ()V
+	public fun start (Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/alimmz/signalr/klient/TransportSession$DefaultImpls {
+	public static fun close (Ldev/alimmz/signalr/klient/TransportSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getConnectionId (Ldev/alimmz/signalr/klient/TransportSession;)Ljava/lang/String;
+	public static fun getInherentKeepAlive (Ldev/alimmz/signalr/klient/TransportSession;)Z
+	public static fun read (Ldev/alimmz/signalr/klient/TransportSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun readBytes (Ldev/alimmz/signalr/klient/TransportSession;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun sendBinary (Ldev/alimmz/signalr/klient/TransportSession;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun start (Ldev/alimmz/signalr/klient/TransportSession;Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/alimmz/signalr/klient/WebSocketAuthentication : java/lang/Enum {
+	public static final field BearerHeader Ldev/alimmz/signalr/klient/WebSocketAuthentication;
+	public static final field Query Ldev/alimmz/signalr/klient/WebSocketAuthentication;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/alimmz/signalr/klient/WebSocketAuthentication;
+	public static fun values ()[Ldev/alimmz/signalr/klient/WebSocketAuthentication;
+}
+

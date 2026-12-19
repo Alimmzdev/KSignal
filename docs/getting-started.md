@@ -2,7 +2,7 @@
 
 Add SignalR Klient to a Kotlin Multiplatform project, supply a Ktor WebSocket engine for your target, and call a method on an ASP.NET Core SignalR hub.
 
-This quickstart uses **0.2.0** from Maven Central. For older versions and newer source builds, check [Versions & upgrades](./versions).
+This quickstart uses **0.2.0** from Maven Central. For RC1 use the [new dependency and imports](./migration). Other guides use the RC1 package. For older versions and newer source builds, check [Versions & upgrades](./versions).
 
 ## Install SignalR Klient
 

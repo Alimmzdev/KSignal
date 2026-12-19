@@ -1,0 +1,487 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.alimmz:signalr-klient>
+final enum class dev.alimmz.signalr.klient/ConnectionStage : kotlin/Enum<dev.alimmz.signalr.klient/ConnectionStage> { // dev.alimmz.signalr.klient/ConnectionStage|null[0]
+    enum entry Authentication // dev.alimmz.signalr.klient/ConnectionStage.Authentication|null[0]
+    enum entry Connect // dev.alimmz.signalr.klient/ConnectionStage.Connect|null[0]
+    enum entry Handshake // dev.alimmz.signalr.klient/ConnectionStage.Handshake|null[0]
+    enum entry LongPolling // dev.alimmz.signalr.klient/ConnectionStage.LongPolling|null[0]
+    enum entry Negotiation // dev.alimmz.signalr.klient/ConnectionStage.Negotiation|null[0]
+    enum entry Receive // dev.alimmz.signalr.klient/ConnectionStage.Receive|null[0]
+    enum entry Send // dev.alimmz.signalr.klient/ConnectionStage.Send|null[0]
+    enum entry ServerSentEvents // dev.alimmz.signalr.klient/ConnectionStage.ServerSentEvents|null[0]
+    enum entry WebSocket // dev.alimmz.signalr.klient/ConnectionStage.WebSocket|null[0]
+
+    final val entries // dev.alimmz.signalr.klient/ConnectionStage.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.alimmz.signalr.klient/ConnectionStage> // dev.alimmz.signalr.klient/ConnectionStage.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.alimmz.signalr.klient/ConnectionStage // dev.alimmz.signalr.klient/ConnectionStage.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.alimmz.signalr.klient/ConnectionStage> // dev.alimmz.signalr.klient/ConnectionStage.values|values#static(){}[0]
+}
+
+final enum class dev.alimmz.signalr.klient/DisconnectCause : kotlin/Enum<dev.alimmz.signalr.klient/DisconnectCause> { // dev.alimmz.signalr.klient/DisconnectCause|null[0]
+    enum entry ConnectionLost // dev.alimmz.signalr.klient/DisconnectCause.ConnectionLost|null[0]
+    enum entry ServerClose // dev.alimmz.signalr.klient/DisconnectCause.ServerClose|null[0]
+    enum entry Stopped // dev.alimmz.signalr.klient/DisconnectCause.Stopped|null[0]
+    enum entry Timeout // dev.alimmz.signalr.klient/DisconnectCause.Timeout|null[0]
+
+    final val entries // dev.alimmz.signalr.klient/DisconnectCause.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.alimmz.signalr.klient/DisconnectCause> // dev.alimmz.signalr.klient/DisconnectCause.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.alimmz.signalr.klient/DisconnectCause // dev.alimmz.signalr.klient/DisconnectCause.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.alimmz.signalr.klient/DisconnectCause> // dev.alimmz.signalr.klient/DisconnectCause.values|values#static(){}[0]
+}
+
+final enum class dev.alimmz.signalr.klient/HubState : kotlin/Enum<dev.alimmz.signalr.klient/HubState> { // dev.alimmz.signalr.klient/HubState|null[0]
+    enum entry Connected // dev.alimmz.signalr.klient/HubState.Connected|null[0]
+    enum entry Connecting // dev.alimmz.signalr.klient/HubState.Connecting|null[0]
+    enum entry Disconnected // dev.alimmz.signalr.klient/HubState.Disconnected|null[0]
+    enum entry Disconnecting // dev.alimmz.signalr.klient/HubState.Disconnecting|null[0]
+    enum entry Reconnecting // dev.alimmz.signalr.klient/HubState.Reconnecting|null[0]
+
+    final val entries // dev.alimmz.signalr.klient/HubState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.alimmz.signalr.klient/HubState> // dev.alimmz.signalr.klient/HubState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.alimmz.signalr.klient/HubState // dev.alimmz.signalr.klient/HubState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.alimmz.signalr.klient/HubState> // dev.alimmz.signalr.klient/HubState.values|values#static(){}[0]
+}
+
+final enum class dev.alimmz.signalr.klient/HubTransport : kotlin/Enum<dev.alimmz.signalr.klient/HubTransport> { // dev.alimmz.signalr.klient/HubTransport|null[0]
+    enum entry Custom // dev.alimmz.signalr.klient/HubTransport.Custom|null[0]
+    enum entry LongPolling // dev.alimmz.signalr.klient/HubTransport.LongPolling|null[0]
+    enum entry ServerSentEvents // dev.alimmz.signalr.klient/HubTransport.ServerSentEvents|null[0]
+    enum entry WebSockets // dev.alimmz.signalr.klient/HubTransport.WebSockets|null[0]
+
+    final val entries // dev.alimmz.signalr.klient/HubTransport.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.alimmz.signalr.klient/HubTransport> // dev.alimmz.signalr.klient/HubTransport.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.alimmz.signalr.klient/HubTransport // dev.alimmz.signalr.klient/HubTransport.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.alimmz.signalr.klient/HubTransport> // dev.alimmz.signalr.klient/HubTransport.values|values#static(){}[0]
+}
+
+final enum class dev.alimmz.signalr.klient/LogLevel : kotlin/Enum<dev.alimmz.signalr.klient/LogLevel> { // dev.alimmz.signalr.klient/LogLevel|null[0]
+    enum entry Debug // dev.alimmz.signalr.klient/LogLevel.Debug|null[0]
+    enum entry Info // dev.alimmz.signalr.klient/LogLevel.Info|null[0]
+    enum entry Warning // dev.alimmz.signalr.klient/LogLevel.Warning|null[0]
+
+    final val entries // dev.alimmz.signalr.klient/LogLevel.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.alimmz.signalr.klient/LogLevel> // dev.alimmz.signalr.klient/LogLevel.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.alimmz.signalr.klient/LogLevel // dev.alimmz.signalr.klient/LogLevel.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.alimmz.signalr.klient/LogLevel> // dev.alimmz.signalr.klient/LogLevel.values|values#static(){}[0]
+}
+
+final enum class dev.alimmz.signalr.klient/TransferFormat : kotlin/Enum<dev.alimmz.signalr.klient/TransferFormat> { // dev.alimmz.signalr.klient/TransferFormat|null[0]
+    enum entry Binary // dev.alimmz.signalr.klient/TransferFormat.Binary|null[0]
+    enum entry Text // dev.alimmz.signalr.klient/TransferFormat.Text|null[0]
+
+    final val entries // dev.alimmz.signalr.klient/TransferFormat.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.alimmz.signalr.klient/TransferFormat> // dev.alimmz.signalr.klient/TransferFormat.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.alimmz.signalr.klient/TransferFormat // dev.alimmz.signalr.klient/TransferFormat.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.alimmz.signalr.klient/TransferFormat> // dev.alimmz.signalr.klient/TransferFormat.values|values#static(){}[0]
+}
+
+final enum class dev.alimmz.signalr.klient/WebSocketAuthentication : kotlin/Enum<dev.alimmz.signalr.klient/WebSocketAuthentication> { // dev.alimmz.signalr.klient/WebSocketAuthentication|null[0]
+    enum entry BearerHeader // dev.alimmz.signalr.klient/WebSocketAuthentication.BearerHeader|null[0]
+    enum entry Query // dev.alimmz.signalr.klient/WebSocketAuthentication.Query|null[0]
+
+    final val entries // dev.alimmz.signalr.klient/WebSocketAuthentication.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.alimmz.signalr.klient/WebSocketAuthentication> // dev.alimmz.signalr.klient/WebSocketAuthentication.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.alimmz.signalr.klient/WebSocketAuthentication // dev.alimmz.signalr.klient/WebSocketAuthentication.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.alimmz.signalr.klient/WebSocketAuthentication> // dev.alimmz.signalr.klient/WebSocketAuthentication.values|values#static(){}[0]
+}
+
+abstract fun interface dev.alimmz.signalr.klient/DiagnosticLogger { // dev.alimmz.signalr.klient/DiagnosticLogger|null[0]
+    abstract fun log(dev.alimmz.signalr.klient/LogLevel, kotlin/String) // dev.alimmz.signalr.klient/DiagnosticLogger.log|log(dev.alimmz.signalr.klient.LogLevel;kotlin.String){}[0]
+}
+
+abstract fun interface dev.alimmz.signalr.klient/HubDecoder { // dev.alimmz.signalr.klient/HubDecoder|null[0]
+    abstract fun feed(kotlin/ByteArray): kotlin.collections/List<kotlinx.serialization.json/JsonObject> // dev.alimmz.signalr.klient/HubDecoder.feed|feed(kotlin.ByteArray){}[0]
+}
+
+abstract fun interface dev.alimmz.signalr.klient/Logger { // dev.alimmz.signalr.klient/Logger|null[0]
+    abstract fun log(kotlin/String) // dev.alimmz.signalr.klient/Logger.log|log(kotlin.String){}[0]
+}
+
+abstract fun interface dev.alimmz.signalr.klient/RetryPolicy { // dev.alimmz.signalr.klient/RetryPolicy|null[0]
+    abstract fun nextDelayMs(dev.alimmz.signalr.klient/RetryContext): kotlin/Long? // dev.alimmz.signalr.klient/RetryPolicy.nextDelayMs|nextDelayMs(dev.alimmz.signalr.klient.RetryContext){}[0]
+
+    final object Companion { // dev.alimmz.signalr.klient/RetryPolicy.Companion|null[0]
+        final fun delays(kotlin/LongArray...): dev.alimmz.signalr.klient/RetryPolicy // dev.alimmz.signalr.klient/RetryPolicy.Companion.delays|delays(kotlin.LongArray...){}[0]
+        final fun flutterDefault(): dev.alimmz.signalr.klient/RetryPolicy // dev.alimmz.signalr.klient/RetryPolicy.Companion.flutterDefault|flutterDefault(){}[0]
+    }
+}
+
+abstract fun interface dev.alimmz.signalr.klient/Transport { // dev.alimmz.signalr.klient/Transport|null[0]
+    open val name // dev.alimmz.signalr.klient/Transport.name|{}name[0]
+        open fun <get-name>(): kotlin/String // dev.alimmz.signalr.klient/Transport.name.<get-name>|<get-name>(){}[0]
+
+    abstract suspend fun connect(dev.alimmz.signalr.klient/TransportContext): dev.alimmz.signalr.klient/TransportSession // dev.alimmz.signalr.klient/Transport.connect|connect(dev.alimmz.signalr.klient.TransportContext){}[0]
+}
+
+abstract interface dev.alimmz.signalr.klient/HubProtocol { // dev.alimmz.signalr.klient/HubProtocol|null[0]
+    abstract val name // dev.alimmz.signalr.klient/HubProtocol.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.alimmz.signalr.klient/HubProtocol.name.<get-name>|<get-name>(){}[0]
+    abstract val transferFormat // dev.alimmz.signalr.klient/HubProtocol.transferFormat|{}transferFormat[0]
+        abstract fun <get-transferFormat>(): dev.alimmz.signalr.klient/TransferFormat // dev.alimmz.signalr.klient/HubProtocol.transferFormat.<get-transferFormat>|<get-transferFormat>(){}[0]
+    open val version // dev.alimmz.signalr.klient/HubProtocol.version|{}version[0]
+        open fun <get-version>(): kotlin/Int // dev.alimmz.signalr.klient/HubProtocol.version.<get-version>|<get-version>(){}[0]
+
+    abstract fun encode(kotlinx.serialization.json/JsonObject): kotlin/ByteArray // dev.alimmz.signalr.klient/HubProtocol.encode|encode(kotlinx.serialization.json.JsonObject){}[0]
+    abstract fun newDecoder(): dev.alimmz.signalr.klient/HubDecoder // dev.alimmz.signalr.klient/HubProtocol.newDecoder|newDecoder(){}[0]
+}
+
+abstract interface dev.alimmz.signalr.klient/TransportSession { // dev.alimmz.signalr.klient/TransportSession|null[0]
+    open val connectionId // dev.alimmz.signalr.klient/TransportSession.connectionId|{}connectionId[0]
+        open fun <get-connectionId>(): kotlin/String? // dev.alimmz.signalr.klient/TransportSession.connectionId.<get-connectionId>|<get-connectionId>(){}[0]
+    open val inherentKeepAlive // dev.alimmz.signalr.klient/TransportSession.inherentKeepAlive|{}inherentKeepAlive[0]
+        open fun <get-inherentKeepAlive>(): kotlin/Boolean // dev.alimmz.signalr.klient/TransportSession.inherentKeepAlive.<get-inherentKeepAlive>|<get-inherentKeepAlive>(){}[0]
+
+    abstract fun shutdown() // dev.alimmz.signalr.klient/TransportSession.shutdown|shutdown(){}[0]
+    abstract suspend fun send(kotlin/String) // dev.alimmz.signalr.klient/TransportSession.send|send(kotlin.String){}[0]
+    open suspend fun close() // dev.alimmz.signalr.klient/TransportSession.close|close(){}[0]
+    open suspend fun read(): kotlin/String // dev.alimmz.signalr.klient/TransportSession.read|read(){}[0]
+    open suspend fun readBytes(): kotlin/ByteArray // dev.alimmz.signalr.klient/TransportSession.readBytes|readBytes(){}[0]
+    open suspend fun sendBinary(kotlin/ByteArray) // dev.alimmz.signalr.klient/TransportSession.sendBinary|sendBinary(kotlin.ByteArray){}[0]
+    open suspend fun start(kotlinx.coroutines/CoroutineScope) // dev.alimmz.signalr.klient/TransportSession.start|start(kotlinx.coroutines.CoroutineScope){}[0]
+}
+
+final class dev.alimmz.signalr.klient/Backoff : dev.alimmz.signalr.klient/RetryPolicy { // dev.alimmz.signalr.klient/Backoff|null[0]
+    constructor <init>(kotlin/Long = ..., kotlin/Long = ..., kotlin/Double = ...) // dev.alimmz.signalr.klient/Backoff.<init>|<init>(kotlin.Long;kotlin.Long;kotlin.Double){}[0]
+
+    final fun delayMs(kotlin/Int): kotlin/Long // dev.alimmz.signalr.klient/Backoff.delayMs|delayMs(kotlin.Int){}[0]
+    final fun nextDelayMs(dev.alimmz.signalr.klient/RetryContext): kotlin/Long // dev.alimmz.signalr.klient/Backoff.nextDelayMs|nextDelayMs(dev.alimmz.signalr.klient.RetryContext){}[0]
+}
+
+final class dev.alimmz.signalr.klient/ClientResultException : kotlin/Exception { // dev.alimmz.signalr.klient/ClientResultException|null[0]
+    constructor <init>(kotlin/String) // dev.alimmz.signalr.klient/ClientResultException.<init>|<init>(kotlin.String){}[0]
+
+    final val publicMessage // dev.alimmz.signalr.klient/ClientResultException.publicMessage|{}publicMessage[0]
+        final fun <get-publicMessage>(): kotlin/String // dev.alimmz.signalr.klient/ClientResultException.publicMessage.<get-publicMessage>|<get-publicMessage>(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/CompletionException : kotlin/Exception { // dev.alimmz.signalr.klient/CompletionException|null[0]
+    constructor <init>(kotlin/String) // dev.alimmz.signalr.klient/CompletionException.<init>|<init>(kotlin.String){}[0]
+
+    final val serverError // dev.alimmz.signalr.klient/CompletionException.serverError|{}serverError[0]
+        final fun <get-serverError>(): kotlin/String // dev.alimmz.signalr.klient/CompletionException.serverError.<get-serverError>|<get-serverError>(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/ConnectionStageException : dev.alimmz.signalr.klient/ConnectionException { // dev.alimmz.signalr.klient/ConnectionStageException|null[0]
+    final val serverError // dev.alimmz.signalr.klient/ConnectionStageException.serverError|{}serverError[0]
+        final fun <get-serverError>(): kotlin/String? // dev.alimmz.signalr.klient/ConnectionStageException.serverError.<get-serverError>|<get-serverError>(){}[0]
+    final val stage // dev.alimmz.signalr.klient/ConnectionStageException.stage|{}stage[0]
+        final fun <get-stage>(): dev.alimmz.signalr.klient/ConnectionStage // dev.alimmz.signalr.klient/ConnectionStageException.stage.<get-stage>|<get-stage>(){}[0]
+    final val statusCode // dev.alimmz.signalr.klient/ConnectionStageException.statusCode|{}statusCode[0]
+        final fun <get-statusCode>(): kotlin/Int? // dev.alimmz.signalr.klient/ConnectionStageException.statusCode.<get-statusCode>|<get-statusCode>(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/ConnectionTimeoutException : dev.alimmz.signalr.klient/ConnectionException { // dev.alimmz.signalr.klient/ConnectionTimeoutException|null[0]
+    final val stage // dev.alimmz.signalr.klient/ConnectionTimeoutException.stage|{}stage[0]
+        final fun <get-stage>(): dev.alimmz.signalr.klient/ConnectionStage // dev.alimmz.signalr.klient/ConnectionTimeoutException.stage.<get-stage>|<get-stage>(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/DisconnectInfo { // dev.alimmz.signalr.klient/DisconnectInfo|null[0]
+    constructor <init>(dev.alimmz.signalr.klient/DisconnectCause, kotlin/String?, kotlin/String? = ..., dev.alimmz.signalr.klient/ConnectionException? = ...) // dev.alimmz.signalr.klient/DisconnectInfo.<init>|<init>(dev.alimmz.signalr.klient.DisconnectCause;kotlin.String?;kotlin.String?;dev.alimmz.signalr.klient.ConnectionException?){}[0]
+
+    final val cause // dev.alimmz.signalr.klient/DisconnectInfo.cause|{}cause[0]
+        final fun <get-cause>(): dev.alimmz.signalr.klient/DisconnectCause // dev.alimmz.signalr.klient/DisconnectInfo.cause.<get-cause>|<get-cause>(){}[0]
+    final val connectionId // dev.alimmz.signalr.klient/DisconnectInfo.connectionId|{}connectionId[0]
+        final fun <get-connectionId>(): kotlin/String? // dev.alimmz.signalr.klient/DisconnectInfo.connectionId.<get-connectionId>|<get-connectionId>(){}[0]
+    final val failure // dev.alimmz.signalr.klient/DisconnectInfo.failure|{}failure[0]
+        final fun <get-failure>(): dev.alimmz.signalr.klient/ConnectionException? // dev.alimmz.signalr.klient/DisconnectInfo.failure.<get-failure>|<get-failure>(){}[0]
+    final val serverError // dev.alimmz.signalr.klient/DisconnectInfo.serverError|{}serverError[0]
+        final fun <get-serverError>(): kotlin/String? // dev.alimmz.signalr.klient/DisconnectInfo.serverError.<get-serverError>|<get-serverError>(){}[0]
+
+    final fun component1(): dev.alimmz.signalr.klient/DisconnectCause // dev.alimmz.signalr.klient/DisconnectInfo.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.alimmz.signalr.klient/DisconnectInfo.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.alimmz.signalr.klient/DisconnectInfo.component3|component3(){}[0]
+    final fun component4(): dev.alimmz.signalr.klient/ConnectionException? // dev.alimmz.signalr.klient/DisconnectInfo.component4|component4(){}[0]
+    final fun copy(dev.alimmz.signalr.klient/DisconnectCause = ..., kotlin/String? = ..., kotlin/String? = ..., dev.alimmz.signalr.klient/ConnectionException? = ...): dev.alimmz.signalr.klient/DisconnectInfo // dev.alimmz.signalr.klient/DisconnectInfo.copy|copy(dev.alimmz.signalr.klient.DisconnectCause;kotlin.String?;kotlin.String?;dev.alimmz.signalr.klient.ConnectionException?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.alimmz.signalr.klient/DisconnectInfo.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.alimmz.signalr.klient/DisconnectInfo.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.alimmz.signalr.klient/DisconnectInfo.toString|toString(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/HubConnection { // dev.alimmz.signalr.klient/HubConnection|null[0]
+    final val activeTransport // dev.alimmz.signalr.klient/HubConnection.activeTransport|{}activeTransport[0]
+        final fun <get-activeTransport>(): kotlinx.coroutines.flow/StateFlow<dev.alimmz.signalr.klient/HubTransport?> // dev.alimmz.signalr.klient/HubConnection.activeTransport.<get-activeTransport>|<get-activeTransport>(){}[0]
+    final val connectionId // dev.alimmz.signalr.klient/HubConnection.connectionId|{}connectionId[0]
+        final fun <get-connectionId>(): kotlin/String? // dev.alimmz.signalr.klient/HubConnection.connectionId.<get-connectionId>|<get-connectionId>(){}[0]
+    final val connectionIds // dev.alimmz.signalr.klient/HubConnection.connectionIds|{}connectionIds[0]
+        final fun <get-connectionIds>(): kotlinx.coroutines.flow/StateFlow<kotlin/String?> // dev.alimmz.signalr.klient/HubConnection.connectionIds.<get-connectionIds>|<get-connectionIds>(){}[0]
+    final val json // dev.alimmz.signalr.klient/HubConnection.json|{}json[0]
+        final fun <get-json>(): kotlinx.serialization.json/Json // dev.alimmz.signalr.klient/HubConnection.json.<get-json>|<get-json>(){}[0]
+    final val messagePack // dev.alimmz.signalr.klient/HubConnection.messagePack|{}messagePack[0]
+        final fun <get-messagePack>(): kotlin/Boolean // dev.alimmz.signalr.klient/HubConnection.messagePack.<get-messagePack>|<get-messagePack>(){}[0]
+    final val metrics // dev.alimmz.signalr.klient/HubConnection.metrics|{}metrics[0]
+        final fun <get-metrics>(): kotlinx.coroutines.flow/StateFlow<dev.alimmz.signalr.klient/HubMetrics>? // dev.alimmz.signalr.klient/HubConnection.metrics.<get-metrics>|<get-metrics>(){}[0]
+    final val state // dev.alimmz.signalr.klient/HubConnection.state|{}state[0]
+        final fun <get-state>(): kotlinx.coroutines.flow/StateFlow<dev.alimmz.signalr.klient/HubState> // dev.alimmz.signalr.klient/HubConnection.state.<get-state>|<get-state>(){}[0]
+    final val transportFailures // dev.alimmz.signalr.klient/HubConnection.transportFailures|{}transportFailures[0]
+        final fun <get-transportFailures>(): kotlinx.coroutines.flow/StateFlow<kotlin.collections/List<dev.alimmz.signalr.klient/TransportFailure>> // dev.alimmz.signalr.klient/HubConnection.transportFailures.<get-transportFailures>|<get-transportFailures>(){}[0]
+
+    final var logMessageContent // dev.alimmz.signalr.klient/HubConnection.logMessageContent|{}logMessageContent[0]
+        final fun <get-logMessageContent>(): kotlin/Boolean // dev.alimmz.signalr.klient/HubConnection.logMessageContent.<get-logMessageContent>|<get-logMessageContent>(){}[0]
+        final fun <set-logMessageContent>(kotlin/Boolean) // dev.alimmz.signalr.klient/HubConnection.logMessageContent.<set-logMessageContent>|<set-logMessageContent>(kotlin.Boolean){}[0]
+
+    final fun listen(kotlinx.coroutines/CoroutineScope, kotlin/String, kotlin.coroutines/SuspendFunction1<kotlinx.serialization.json/JsonArray, kotlin/Unit>): kotlinx.coroutines/Job // dev.alimmz.signalr.klient/HubConnection.listen|listen(kotlinx.coroutines.CoroutineScope;kotlin.String;kotlin.coroutines.SuspendFunction1<kotlinx.serialization.json.JsonArray,kotlin.Unit>){}[0]
+    final fun off(kotlin/String) // dev.alimmz.signalr.klient/HubConnection.off|off(kotlin.String){}[0]
+    final fun off(kotlinx.coroutines/Job) // dev.alimmz.signalr.klient/HubConnection.off|off(kotlinx.coroutines.Job){}[0]
+    final fun onArguments(kotlin/String): kotlinx.coroutines.flow/Flow<kotlinx.serialization.json/JsonArray> // dev.alimmz.signalr.klient/HubConnection.onArguments|onArguments(kotlin.String){}[0]
+    final fun registerResult(kotlin/String, kotlin.coroutines/SuspendFunction1<kotlinx.serialization.json/JsonArray, kotlinx.serialization.json/JsonElement?>): dev.alimmz.signalr.klient/ResultRegistration // dev.alimmz.signalr.klient/HubConnection.registerResult|registerResult(kotlin.String;kotlin.coroutines.SuspendFunction1<kotlinx.serialization.json.JsonArray,kotlinx.serialization.json.JsonElement?>){}[0]
+    final fun streamItems(kotlin/String, kotlin.collections/List<kotlinx.serialization.json/JsonElement>, kotlin.collections/List<dev.alimmz.signalr.klient/HubInput> = ...): kotlinx.coroutines.flow/Flow<kotlinx.serialization.json/JsonElement> // dev.alimmz.signalr.klient/HubConnection.streamItems|streamItems(kotlin.String;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.collections.List<dev.alimmz.signalr.klient.HubInput>){}[0]
+    final fun updateKeepAlive(kotlin/Long, kotlin/Long) // dev.alimmz.signalr.klient/HubConnection.updateKeepAlive|updateKeepAlive(kotlin.Long;kotlin.Long){}[0]
+    final fun updateRequestTimeout(kotlin/Long?) // dev.alimmz.signalr.klient/HubConnection.updateRequestTimeout|updateRequestTimeout(kotlin.Long?){}[0]
+    final inline fun <#A1: reified kotlin/Any?, #B1: reified kotlin/Any?, #C1: reified kotlin/Any?> onResultPair(kotlin/String, crossinline kotlin.coroutines/SuspendFunction2<#A1, #B1, #C1>): dev.alimmz.signalr.klient/ResultRegistration // dev.alimmz.signalr.klient/HubConnection.onResultPair|onResultPair(kotlin.String;kotlin.coroutines.SuspendFunction2<0:0,0:1,0:2>){0§<kotlin.Any?>;1§<kotlin.Any?>;2§<kotlin.Any?>}[0]
+    final inline fun <#A1: reified kotlin/Any?, #B1: reified kotlin/Any?> onPair(kotlin/String): kotlinx.coroutines.flow/Flow<kotlin/Pair<#A1, #B1>> // dev.alimmz.signalr.klient/HubConnection.onPair|onPair(kotlin.String){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
+    final inline fun <#A1: reified kotlin/Any?, #B1: reified kotlin/Any?> onResult(kotlin/String, crossinline kotlin.coroutines/SuspendFunction1<#A1, #B1>): dev.alimmz.signalr.klient/ResultRegistration // dev.alimmz.signalr.klient/HubConnection.onResult|onResult(kotlin.String;kotlin.coroutines.SuspendFunction1<0:0,0:1>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
+    final inline fun <#A1: reified kotlin/Any?> decodeValue(kotlinx.serialization.json/JsonElement): #A1 // dev.alimmz.signalr.klient/HubConnection.decodeValue|decodeValue(kotlinx.serialization.json.JsonElement){0§<kotlin.Any?>}[0]
+    final inline fun <#A1: reified kotlin/Any?> duplex(kotlin/String, dev.alimmz.signalr.klient/HubInput, kotlin/Array<out dev.alimmz.signalr.klient/HubInput>..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ...): kotlinx.coroutines.flow/Flow<#A1> // dev.alimmz.signalr.klient/HubConnection.duplex|duplex(kotlin.String;dev.alimmz.signalr.klient.HubInput;kotlin.Array<out|dev.alimmz.signalr.klient.HubInput>...;kotlin.collections.List<kotlinx.serialization.json.JsonElement>){0§<kotlin.Any?>}[0]
+    final inline fun <#A1: reified kotlin/Any?> encodeValue(#A1): kotlinx.serialization.json/JsonElement // dev.alimmz.signalr.klient/HubConnection.encodeValue|encodeValue(0:0){0§<kotlin.Any?>}[0]
+    final inline fun <#A1: reified kotlin/Any?> on(kotlin/String): kotlinx.coroutines.flow/Flow<#A1> // dev.alimmz.signalr.klient/HubConnection.on|on(kotlin.String){0§<kotlin.Any?>}[0]
+    final inline fun <#A1: reified kotlin/Any?> onResultArguments(kotlin/String, crossinline kotlin.coroutines/SuspendFunction1<kotlinx.serialization.json/JsonArray, #A1>): dev.alimmz.signalr.klient/ResultRegistration // dev.alimmz.signalr.klient/HubConnection.onResultArguments|onResultArguments(kotlin.String;kotlin.coroutines.SuspendFunction1<kotlinx.serialization.json.JsonArray,0:0>){0§<kotlin.Any?>}[0]
+    final inline fun <#A1: reified kotlin/Any?> stream(kotlin/String, kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ...): kotlinx.coroutines.flow/Flow<#A1> // dev.alimmz.signalr.klient/HubConnection.stream|stream(kotlin.String;kotlin.collections.List<kotlinx.serialization.json.JsonElement>){0§<kotlin.Any?>}[0]
+    final inline fun <#A1: reified kotlin/Any?> stream(kotlin/String, kotlin/Any?, kotlin/Array<out kotlin/Any?>...): kotlinx.coroutines.flow/Flow<#A1> // dev.alimmz.signalr.klient/HubConnection.stream|stream(kotlin.String;kotlin.Any?;kotlin.Array<out|kotlin.Any?>...){0§<kotlin.Any?>}[0]
+    final suspend fun call(kotlin/String, kotlin.collections/List<kotlinx.serialization.json/JsonElement>, kotlin.collections/List<dev.alimmz.signalr.klient/HubInput> = ...): kotlinx.serialization.json/JsonElement // dev.alimmz.signalr.klient/HubConnection.call|call(kotlin.String;kotlin.collections.List<kotlinx.serialization.json.JsonElement>;kotlin.collections.List<dev.alimmz.signalr.klient.HubInput>){}[0]
+    final suspend fun send(kotlin/String, kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ...) // dev.alimmz.signalr.klient/HubConnection.send|send(kotlin.String;kotlin.collections.List<kotlinx.serialization.json.JsonElement>){}[0]
+    final suspend fun send(kotlin/String, kotlin/Any?, kotlin/Array<out kotlin/Any?>...) // dev.alimmz.signalr.klient/HubConnection.send|send(kotlin.String;kotlin.Any?;kotlin.Array<out|kotlin.Any?>...){}[0]
+    final suspend fun setBaseUrl(kotlin/String?) // dev.alimmz.signalr.klient/HubConnection.setBaseUrl|setBaseUrl(kotlin.String?){}[0]
+    final suspend fun start() // dev.alimmz.signalr.klient/HubConnection.start|start(){}[0]
+    final suspend fun stop() // dev.alimmz.signalr.klient/HubConnection.stop|stop(){}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?, #B1: reified kotlin/Any?> upload(kotlin/String, kotlinx.coroutines.flow/Flow<#A1>, kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ...): #B1 // dev.alimmz.signalr.klient/HubConnection.upload|upload(kotlin.String;kotlinx.coroutines.flow.Flow<0:0>;kotlin.collections.List<kotlinx.serialization.json.JsonElement>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?> invoke(kotlin/String, kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ...): #A1 // dev.alimmz.signalr.klient/HubConnection.invoke|invoke(kotlin.String;kotlin.collections.List<kotlinx.serialization.json.JsonElement>){0§<kotlin.Any?>}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?> invoke(kotlin/String, kotlin/Any?, kotlin/Array<out kotlin/Any?>...): #A1 // dev.alimmz.signalr.klient/HubConnection.invoke|invoke(kotlin.String;kotlin.Any?;kotlin.Array<out|kotlin.Any?>...){0§<kotlin.Any?>}[0]
+    final suspend inline fun <#A1: reified kotlin/Any?> upload(kotlin/String, dev.alimmz.signalr.klient/HubInput, kotlin/Array<out dev.alimmz.signalr.klient/HubInput>..., kotlin.collections/List<kotlinx.serialization.json/JsonElement> = ...): #A1 // dev.alimmz.signalr.klient/HubConnection.upload|upload(kotlin.String;dev.alimmz.signalr.klient.HubInput;kotlin.Array<out|dev.alimmz.signalr.klient.HubInput>...;kotlin.collections.List<kotlinx.serialization.json.JsonElement>){0§<kotlin.Any?>}[0]
+}
+
+final class dev.alimmz.signalr.klient/HubConnectionBuilder { // dev.alimmz.signalr.klient/HubConnectionBuilder|null[0]
+    final fun build(): dev.alimmz.signalr.klient/HubConnection // dev.alimmz.signalr.klient/HubConnectionBuilder.build|build(){}[0]
+    final fun onClosed(kotlin.coroutines/SuspendFunction2<dev.alimmz.signalr.klient/HubConnection, dev.alimmz.signalr.klient/DisconnectInfo, kotlin/Unit>): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.onClosed|onClosed(kotlin.coroutines.SuspendFunction2<dev.alimmz.signalr.klient.HubConnection,dev.alimmz.signalr.klient.DisconnectInfo,kotlin.Unit>){}[0]
+    final fun onReconnected(kotlin.coroutines/SuspendFunction1<dev.alimmz.signalr.klient/HubConnection, kotlin/Unit>): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.onReconnected|onReconnected(kotlin.coroutines.SuspendFunction1<dev.alimmz.signalr.klient.HubConnection,kotlin.Unit>){}[0]
+    final fun onReconnecting(kotlin.coroutines/SuspendFunction2<dev.alimmz.signalr.klient/HubConnection, dev.alimmz.signalr.klient/DisconnectInfo, kotlin/Unit>): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.onReconnecting|onReconnecting(kotlin.coroutines.SuspendFunction2<dev.alimmz.signalr.klient.HubConnection,dev.alimmz.signalr.klient.DisconnectInfo,kotlin.Unit>){}[0]
+    final fun skipNegotiation(kotlin/Boolean = ...): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.skipNegotiation|skipNegotiation(kotlin.Boolean){}[0]
+    final fun withAccessTokenFactory(kotlin.coroutines/SuspendFunction0<kotlin/String?>): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withAccessTokenFactory|withAccessTokenFactory(kotlin.coroutines.SuspendFunction0<kotlin.String?>){}[0]
+    final fun withAutomaticReconnect(dev.alimmz.signalr.klient/Backoff = ...): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withAutomaticReconnect|withAutomaticReconnect(dev.alimmz.signalr.klient.Backoff){}[0]
+    final fun withAutomaticReconnect(dev.alimmz.signalr.klient/RetryPolicy): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withAutomaticReconnect|withAutomaticReconnect(dev.alimmz.signalr.klient.RetryPolicy){}[0]
+    final fun withAutomaticReconnect(kotlin/Int, dev.alimmz.signalr.klient/RetryPolicy = ...): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withAutomaticReconnect|withAutomaticReconnect(kotlin.Int;dev.alimmz.signalr.klient.RetryPolicy){}[0]
+    final fun withAutomaticTransportFallback(kotlin/Array<out dev.alimmz.signalr.klient/HubTransport>...): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withAutomaticTransportFallback|withAutomaticTransportFallback(kotlin.Array<out|dev.alimmz.signalr.klient.HubTransport>...){}[0]
+    final fun withClientResultTimeout(kotlin/Long): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withClientResultTimeout|withClientResultTimeout(kotlin.Long){}[0]
+    final fun withDiagnostics(dev.alimmz.signalr.klient/DiagnosticLogger): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withDiagnostics|withDiagnostics(dev.alimmz.signalr.klient.DiagnosticLogger){}[0]
+    final fun withHttpClient(io.ktor.client/HttpClient): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withHttpClient|withHttpClient(io.ktor.client.HttpClient){}[0]
+    final fun withHubProtocol(dev.alimmz.signalr.klient/HubProtocol): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withHubProtocol|withHubProtocol(dev.alimmz.signalr.klient.HubProtocol){}[0]
+    final fun withInvocationTimeout(kotlin/Long): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withInvocationTimeout|withInvocationTimeout(kotlin.Long){}[0]
+    final fun withKeepAlive(kotlin/Long, kotlin/Long): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withKeepAlive|withKeepAlive(kotlin.Long;kotlin.Long){}[0]
+    final fun withLogger(dev.alimmz.signalr.klient/Logger): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withLogger|withLogger(dev.alimmz.signalr.klient.Logger){}[0]
+    final fun withMessageContentLogging(kotlin/Boolean = ...): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withMessageContentLogging|withMessageContentLogging(kotlin.Boolean){}[0]
+    final fun withMessagePack(): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withMessagePack|withMessagePack(){}[0]
+    final fun withMetrics(kotlin/Boolean = ...): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withMetrics|withMetrics(kotlin.Boolean){}[0]
+    final fun withNegotiationHeaders(kotlin.collections/Map<kotlin/String, kotlin/String>): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withNegotiationHeaders|withNegotiationHeaders(kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun withRequestTimeout(kotlin/Long): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withRequestTimeout|withRequestTimeout(kotlin.Long){}[0]
+    final fun withStatefulReconnect(kotlin/Int = ...): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withStatefulReconnect|withStatefulReconnect(kotlin.Int){}[0]
+    final fun withTransport(dev.alimmz.signalr.klient/HubTransport): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withTransport|withTransport(dev.alimmz.signalr.klient.HubTransport){}[0]
+    final fun withTransport(dev.alimmz.signalr.klient/Transport): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withTransport|withTransport(dev.alimmz.signalr.klient.Transport){}[0]
+    final fun withTrustedRedirectOrigins(kotlin/Array<out kotlin/String>...): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withTrustedRedirectOrigins|withTrustedRedirectOrigins(kotlin.Array<out|kotlin.String>...){}[0]
+    final fun withUrlFactory(kotlin/Array<out kotlin/String>..., kotlin.coroutines/SuspendFunction0<kotlin/String>): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withUrlFactory|withUrlFactory(kotlin.Array<out|kotlin.String>...;kotlin.coroutines.SuspendFunction0<kotlin.String>){}[0]
+    final fun withWebSocketAuthentication(dev.alimmz.signalr.klient/WebSocketAuthentication): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withWebSocketAuthentication|withWebSocketAuthentication(dev.alimmz.signalr.klient.WebSocketAuthentication){}[0]
+    final fun withWebSocketHeaders(kotlin.collections/Map<kotlin/String, kotlin/String>): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.withWebSocketHeaders|withWebSocketHeaders(kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+
+    final object Companion { // dev.alimmz.signalr.klient/HubConnectionBuilder.Companion|null[0]
+        final fun create(kotlin/String): dev.alimmz.signalr.klient/HubConnectionBuilder // dev.alimmz.signalr.klient/HubConnectionBuilder.Companion.create|create(kotlin.String){}[0]
+    }
+}
+
+final class dev.alimmz.signalr.klient/HubInput { // dev.alimmz.signalr.klient/HubInput|null[0]
+    constructor <init>(kotlin/Function1<dev.alimmz.signalr.klient/HubConnection, kotlinx.coroutines.flow/Flow<kotlinx.serialization.json/JsonElement>>) // dev.alimmz.signalr.klient/HubInput.<init>|<init>(kotlin.Function1<dev.alimmz.signalr.klient.HubConnection,kotlinx.coroutines.flow.Flow<kotlinx.serialization.json.JsonElement>>){}[0]
+}
+
+final class dev.alimmz.signalr.klient/HubMetrics { // dev.alimmz.signalr.klient/HubMetrics|null[0]
+    constructor <init>(kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long? = ..., kotlin/Long = ..., dev.alimmz.signalr.klient/ConnectionStage? = ..., kotlin/Int? = ...) // dev.alimmz.signalr.klient/HubMetrics.<init>|<init>(kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Int;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long?;kotlin.Long;dev.alimmz.signalr.klient.ConnectionStage?;kotlin.Int?){}[0]
+
+    final val activeCalls // dev.alimmz.signalr.klient/HubMetrics.activeCalls|{}activeCalls[0]
+        final fun <get-activeCalls>(): kotlin/Int // dev.alimmz.signalr.klient/HubMetrics.activeCalls.<get-activeCalls>|<get-activeCalls>(){}[0]
+    final val bytesReceived // dev.alimmz.signalr.klient/HubMetrics.bytesReceived|{}bytesReceived[0]
+        final fun <get-bytesReceived>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.bytesReceived.<get-bytesReceived>|<get-bytesReceived>(){}[0]
+    final val bytesSent // dev.alimmz.signalr.klient/HubMetrics.bytesSent|{}bytesSent[0]
+        final fun <get-bytesSent>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.bytesSent.<get-bytesSent>|<get-bytesSent>(){}[0]
+    final val cancelledCalls // dev.alimmz.signalr.klient/HubMetrics.cancelledCalls|{}cancelledCalls[0]
+        final fun <get-cancelledCalls>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.cancelledCalls.<get-cancelledCalls>|<get-cancelledCalls>(){}[0]
+    final val connectionFailures // dev.alimmz.signalr.klient/HubMetrics.connectionFailures|{}connectionFailures[0]
+        final fun <get-connectionFailures>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.connectionFailures.<get-connectionFailures>|<get-connectionFailures>(){}[0]
+    final val failedCalls // dev.alimmz.signalr.klient/HubMetrics.failedCalls|{}failedCalls[0]
+        final fun <get-failedCalls>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.failedCalls.<get-failedCalls>|<get-failedCalls>(){}[0]
+    final val lastCallDurationUs // dev.alimmz.signalr.klient/HubMetrics.lastCallDurationUs|{}lastCallDurationUs[0]
+        final fun <get-lastCallDurationUs>(): kotlin/Long? // dev.alimmz.signalr.klient/HubMetrics.lastCallDurationUs.<get-lastCallDurationUs>|<get-lastCallDurationUs>(){}[0]
+    final val lastFailureStage // dev.alimmz.signalr.klient/HubMetrics.lastFailureStage|{}lastFailureStage[0]
+        final fun <get-lastFailureStage>(): dev.alimmz.signalr.klient/ConnectionStage? // dev.alimmz.signalr.klient/HubMetrics.lastFailureStage.<get-lastFailureStage>|<get-lastFailureStage>(){}[0]
+    final val lastHttpStatus // dev.alimmz.signalr.klient/HubMetrics.lastHttpStatus|{}lastHttpStatus[0]
+        final fun <get-lastHttpStatus>(): kotlin/Int? // dev.alimmz.signalr.klient/HubMetrics.lastHttpStatus.<get-lastHttpStatus>|<get-lastHttpStatus>(){}[0]
+    final val messagesReceived // dev.alimmz.signalr.klient/HubMetrics.messagesReceived|{}messagesReceived[0]
+        final fun <get-messagesReceived>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.messagesReceived.<get-messagesReceived>|<get-messagesReceived>(){}[0]
+    final val messagesSent // dev.alimmz.signalr.klient/HubMetrics.messagesSent|{}messagesSent[0]
+        final fun <get-messagesSent>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.messagesSent.<get-messagesSent>|<get-messagesSent>(){}[0]
+    final val reconnectAttempts // dev.alimmz.signalr.klient/HubMetrics.reconnectAttempts|{}reconnectAttempts[0]
+        final fun <get-reconnectAttempts>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.reconnectAttempts.<get-reconnectAttempts>|<get-reconnectAttempts>(){}[0]
+    final val reconnects // dev.alimmz.signalr.klient/HubMetrics.reconnects|{}reconnects[0]
+        final fun <get-reconnects>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.reconnects.<get-reconnects>|<get-reconnects>(){}[0]
+    final val statefulResumes // dev.alimmz.signalr.klient/HubMetrics.statefulResumes|{}statefulResumes[0]
+        final fun <get-statefulResumes>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.statefulResumes.<get-statefulResumes>|<get-statefulResumes>(){}[0]
+    final val successfulCalls // dev.alimmz.signalr.klient/HubMetrics.successfulCalls|{}successfulCalls[0]
+        final fun <get-successfulCalls>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.successfulCalls.<get-successfulCalls>|<get-successfulCalls>(){}[0]
+    final val timedOutCalls // dev.alimmz.signalr.klient/HubMetrics.timedOutCalls|{}timedOutCalls[0]
+        final fun <get-timedOutCalls>(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.timedOutCalls.<get-timedOutCalls>|<get-timedOutCalls>(){}[0]
+
+    final fun component1(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component1|component1(){}[0]
+    final fun component10(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component10|component10(){}[0]
+    final fun component11(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component11|component11(){}[0]
+    final fun component12(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component12|component12(){}[0]
+    final fun component13(): kotlin/Long? // dev.alimmz.signalr.klient/HubMetrics.component13|component13(){}[0]
+    final fun component14(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component14|component14(){}[0]
+    final fun component15(): dev.alimmz.signalr.klient/ConnectionStage? // dev.alimmz.signalr.klient/HubMetrics.component15|component15(){}[0]
+    final fun component16(): kotlin/Int? // dev.alimmz.signalr.klient/HubMetrics.component16|component16(){}[0]
+    final fun component2(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component3|component3(){}[0]
+    final fun component4(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component4|component4(){}[0]
+    final fun component5(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component5|component5(){}[0]
+    final fun component6(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component6|component6(){}[0]
+    final fun component7(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component7|component7(){}[0]
+    final fun component8(): kotlin/Int // dev.alimmz.signalr.klient/HubMetrics.component8|component8(){}[0]
+    final fun component9(): kotlin/Long // dev.alimmz.signalr.klient/HubMetrics.component9|component9(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long? = ..., kotlin/Long = ..., dev.alimmz.signalr.klient/ConnectionStage? = ..., kotlin/Int? = ...): dev.alimmz.signalr.klient/HubMetrics // dev.alimmz.signalr.klient/HubMetrics.copy|copy(kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Int;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Long?;kotlin.Long;dev.alimmz.signalr.klient.ConnectionStage?;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.alimmz.signalr.klient/HubMetrics.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.alimmz.signalr.klient/HubMetrics.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.alimmz.signalr.klient/HubMetrics.toString|toString(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/InvocationTimeoutException : kotlin/Exception { // dev.alimmz.signalr.klient/InvocationTimeoutException|null[0]
+    constructor <init>(kotlin/Long) // dev.alimmz.signalr.klient/InvocationTimeoutException.<init>|<init>(kotlin.Long){}[0]
+
+    final val timeoutMs // dev.alimmz.signalr.klient/InvocationTimeoutException.timeoutMs|{}timeoutMs[0]
+        final fun <get-timeoutMs>(): kotlin/Long // dev.alimmz.signalr.klient/InvocationTimeoutException.timeoutMs.<get-timeoutMs>|<get-timeoutMs>(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/MessagePackExtension { // dev.alimmz.signalr.klient/MessagePackExtension|null[0]
+    constructor <init>(kotlin/Int, kotlin/ByteArray) // dev.alimmz.signalr.klient/MessagePackExtension.<init>|<init>(kotlin.Int;kotlin.ByteArray){}[0]
+
+    final val data // dev.alimmz.signalr.klient/MessagePackExtension.data|{}data[0]
+        final fun <get-data>(): kotlin/ByteArray // dev.alimmz.signalr.klient/MessagePackExtension.data.<get-data>|<get-data>(){}[0]
+    final val type // dev.alimmz.signalr.klient/MessagePackExtension.type|{}type[0]
+        final fun <get-type>(): kotlin/Int // dev.alimmz.signalr.klient/MessagePackExtension.type.<get-type>|<get-type>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.alimmz.signalr.klient/MessagePackExtension.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.alimmz.signalr.klient/MessagePackExtension.hashCode|hashCode(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/MessagePackTimestamp { // dev.alimmz.signalr.klient/MessagePackTimestamp|null[0]
+    constructor <init>(kotlin/Long, kotlin/Int = ...) // dev.alimmz.signalr.klient/MessagePackTimestamp.<init>|<init>(kotlin.Long;kotlin.Int){}[0]
+
+    final val epochSeconds // dev.alimmz.signalr.klient/MessagePackTimestamp.epochSeconds|{}epochSeconds[0]
+        final fun <get-epochSeconds>(): kotlin/Long // dev.alimmz.signalr.klient/MessagePackTimestamp.epochSeconds.<get-epochSeconds>|<get-epochSeconds>(){}[0]
+    final val nanoseconds // dev.alimmz.signalr.klient/MessagePackTimestamp.nanoseconds|{}nanoseconds[0]
+        final fun <get-nanoseconds>(): kotlin/Int // dev.alimmz.signalr.klient/MessagePackTimestamp.nanoseconds.<get-nanoseconds>|<get-nanoseconds>(){}[0]
+
+    final fun component1(): kotlin/Long // dev.alimmz.signalr.klient/MessagePackTimestamp.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // dev.alimmz.signalr.klient/MessagePackTimestamp.component2|component2(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/Int = ...): dev.alimmz.signalr.klient/MessagePackTimestamp // dev.alimmz.signalr.klient/MessagePackTimestamp.copy|copy(kotlin.Long;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.alimmz.signalr.klient/MessagePackTimestamp.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.alimmz.signalr.klient/MessagePackTimestamp.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.alimmz.signalr.klient/MessagePackTimestamp.toString|toString(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/ReplayBufferFullException : dev.alimmz.signalr.klient/ConnectionException // dev.alimmz.signalr.klient/ReplayBufferFullException|null[0]
+
+final class dev.alimmz.signalr.klient/ResultRegistration { // dev.alimmz.signalr.klient/ResultRegistration|null[0]
+    final fun dispose() // dev.alimmz.signalr.klient/ResultRegistration.dispose|dispose(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/RetryContext { // dev.alimmz.signalr.klient/RetryContext|null[0]
+    constructor <init>(kotlin/Int, kotlin/Long, dev.alimmz.signalr.klient/DisconnectInfo) // dev.alimmz.signalr.klient/RetryContext.<init>|<init>(kotlin.Int;kotlin.Long;dev.alimmz.signalr.klient.DisconnectInfo){}[0]
+
+    final val elapsedMs // dev.alimmz.signalr.klient/RetryContext.elapsedMs|{}elapsedMs[0]
+        final fun <get-elapsedMs>(): kotlin/Long // dev.alimmz.signalr.klient/RetryContext.elapsedMs.<get-elapsedMs>|<get-elapsedMs>(){}[0]
+    final val lastFailure // dev.alimmz.signalr.klient/RetryContext.lastFailure|{}lastFailure[0]
+        final fun <get-lastFailure>(): dev.alimmz.signalr.klient/DisconnectInfo // dev.alimmz.signalr.klient/RetryContext.lastFailure.<get-lastFailure>|<get-lastFailure>(){}[0]
+    final val previousRetryCount // dev.alimmz.signalr.klient/RetryContext.previousRetryCount|{}previousRetryCount[0]
+        final fun <get-previousRetryCount>(): kotlin/Int // dev.alimmz.signalr.klient/RetryContext.previousRetryCount.<get-previousRetryCount>|<get-previousRetryCount>(){}[0]
+
+    final fun component1(): kotlin/Int // dev.alimmz.signalr.klient/RetryContext.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // dev.alimmz.signalr.klient/RetryContext.component2|component2(){}[0]
+    final fun component3(): dev.alimmz.signalr.klient/DisconnectInfo // dev.alimmz.signalr.klient/RetryContext.component3|component3(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Long = ..., dev.alimmz.signalr.klient/DisconnectInfo = ...): dev.alimmz.signalr.klient/RetryContext // dev.alimmz.signalr.klient/RetryContext.copy|copy(kotlin.Int;kotlin.Long;dev.alimmz.signalr.klient.DisconnectInfo){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.alimmz.signalr.klient/RetryContext.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.alimmz.signalr.klient/RetryContext.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.alimmz.signalr.klient/RetryContext.toString|toString(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/StreamBufferOverflowException : kotlin/Exception // dev.alimmz.signalr.klient/StreamBufferOverflowException|null[0]
+
+final class dev.alimmz.signalr.klient/TransportContext { // dev.alimmz.signalr.klient/TransportContext|null[0]
+    final val accessToken // dev.alimmz.signalr.klient/TransportContext.accessToken|{}accessToken[0]
+        final fun <get-accessToken>(): kotlin/String? // dev.alimmz.signalr.klient/TransportContext.accessToken.<get-accessToken>|<get-accessToken>(){}[0]
+    final val authentication // dev.alimmz.signalr.klient/TransportContext.authentication|{}authentication[0]
+        final fun <get-authentication>(): dev.alimmz.signalr.klient/WebSocketAuthentication // dev.alimmz.signalr.klient/TransportContext.authentication.<get-authentication>|<get-authentication>(){}[0]
+    final val client // dev.alimmz.signalr.klient/TransportContext.client|{}client[0]
+        final fun <get-client>(): io.ktor.client/HttpClient // dev.alimmz.signalr.klient/TransportContext.client.<get-client>|<get-client>(){}[0]
+    final val connectionId // dev.alimmz.signalr.klient/TransportContext.connectionId|{}connectionId[0]
+        final fun <get-connectionId>(): kotlin/String? // dev.alimmz.signalr.klient/TransportContext.connectionId.<get-connectionId>|<get-connectionId>(){}[0]
+    final val transferFormat // dev.alimmz.signalr.klient/TransportContext.transferFormat|{}transferFormat[0]
+        final fun <get-transferFormat>(): dev.alimmz.signalr.klient/TransferFormat // dev.alimmz.signalr.klient/TransportContext.transferFormat.<get-transferFormat>|<get-transferFormat>(){}[0]
+    final val url // dev.alimmz.signalr.klient/TransportContext.url|{}url[0]
+        final fun <get-url>(): io.ktor.http/Url // dev.alimmz.signalr.klient/TransportContext.url.<get-url>|<get-url>(){}[0]
+    final val webSocketHeaders // dev.alimmz.signalr.klient/TransportContext.webSocketHeaders|{}webSocketHeaders[0]
+        final fun <get-webSocketHeaders>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.alimmz.signalr.klient/TransportContext.webSocketHeaders.<get-webSocketHeaders>|<get-webSocketHeaders>(){}[0]
+}
+
+final class dev.alimmz.signalr.klient/TransportFailure { // dev.alimmz.signalr.klient/TransportFailure|null[0]
+    constructor <init>(dev.alimmz.signalr.klient/HubTransport, dev.alimmz.signalr.klient/ConnectionException) // dev.alimmz.signalr.klient/TransportFailure.<init>|<init>(dev.alimmz.signalr.klient.HubTransport;dev.alimmz.signalr.klient.ConnectionException){}[0]
+
+    final val error // dev.alimmz.signalr.klient/TransportFailure.error|{}error[0]
+        final fun <get-error>(): dev.alimmz.signalr.klient/ConnectionException // dev.alimmz.signalr.klient/TransportFailure.error.<get-error>|<get-error>(){}[0]
+    final val transport // dev.alimmz.signalr.klient/TransportFailure.transport|{}transport[0]
+        final fun <get-transport>(): dev.alimmz.signalr.klient/HubTransport // dev.alimmz.signalr.klient/TransportFailure.transport.<get-transport>|<get-transport>(){}[0]
+
+    final fun component1(): dev.alimmz.signalr.klient/HubTransport // dev.alimmz.signalr.klient/TransportFailure.component1|component1(){}[0]
+    final fun component2(): dev.alimmz.signalr.klient/ConnectionException // dev.alimmz.signalr.klient/TransportFailure.component2|component2(){}[0]
+    final fun copy(dev.alimmz.signalr.klient/HubTransport = ..., dev.alimmz.signalr.klient/ConnectionException = ...): dev.alimmz.signalr.klient/TransportFailure // dev.alimmz.signalr.klient/TransportFailure.copy|copy(dev.alimmz.signalr.klient.HubTransport;dev.alimmz.signalr.klient.ConnectionException){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.alimmz.signalr.klient/TransportFailure.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.alimmz.signalr.klient/TransportFailure.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.alimmz.signalr.klient/TransportFailure.toString|toString(){}[0]
+}
+
+open class dev.alimmz.signalr.klient/ConnectionException : kotlin/Exception { // dev.alimmz.signalr.klient/ConnectionException|null[0]
+    constructor <init>() // dev.alimmz.signalr.klient/ConnectionException.<init>|<init>(){}[0]
+}
+
+final object dev.alimmz.signalr.klient/JsonHubProtocol : dev.alimmz.signalr.klient/HubProtocol { // dev.alimmz.signalr.klient/JsonHubProtocol|null[0]
+    final val name // dev.alimmz.signalr.klient/JsonHubProtocol.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.alimmz.signalr.klient/JsonHubProtocol.name.<get-name>|<get-name>(){}[0]
+    final val transferFormat // dev.alimmz.signalr.klient/JsonHubProtocol.transferFormat|{}transferFormat[0]
+        final fun <get-transferFormat>(): dev.alimmz.signalr.klient/TransferFormat // dev.alimmz.signalr.klient/JsonHubProtocol.transferFormat.<get-transferFormat>|<get-transferFormat>(){}[0]
+
+    final fun encode(kotlinx.serialization.json/JsonObject): kotlin/ByteArray // dev.alimmz.signalr.klient/JsonHubProtocol.encode|encode(kotlinx.serialization.json.JsonObject){}[0]
+    final fun newDecoder(): dev.alimmz.signalr.klient/HubDecoder // dev.alimmz.signalr.klient/JsonHubProtocol.newDecoder|newDecoder(){}[0]
+}
+
+final object dev.alimmz.signalr.klient/MessagePackHubProtocol : dev.alimmz.signalr.klient/HubProtocol { // dev.alimmz.signalr.klient/MessagePackHubProtocol|null[0]
+    final val name // dev.alimmz.signalr.klient/MessagePackHubProtocol.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.alimmz.signalr.klient/MessagePackHubProtocol.name.<get-name>|<get-name>(){}[0]
+    final val transferFormat // dev.alimmz.signalr.klient/MessagePackHubProtocol.transferFormat|{}transferFormat[0]
+        final fun <get-transferFormat>(): dev.alimmz.signalr.klient/TransferFormat // dev.alimmz.signalr.klient/MessagePackHubProtocol.transferFormat.<get-transferFormat>|<get-transferFormat>(){}[0]
+
+    final fun encode(kotlinx.serialization.json/JsonObject): kotlin/ByteArray // dev.alimmz.signalr.klient/MessagePackHubProtocol.encode|encode(kotlinx.serialization.json.JsonObject){}[0]
+    final fun newDecoder(): dev.alimmz.signalr.klient/HubDecoder // dev.alimmz.signalr.klient/MessagePackHubProtocol.newDecoder|newDecoder(){}[0]
+}
+
+final fun (dev.alimmz.signalr.klient/TransportContext).dev.alimmz.signalr.klient/configureWebSocket(io.ktor.client.request/HttpRequestBuilder) // dev.alimmz.signalr.klient/configureWebSocket|configureWebSocket@dev.alimmz.signalr.klient.TransportContext(io.ktor.client.request.HttpRequestBuilder){}[0]
+final fun (kotlinx.serialization.json/JsonElement).dev.alimmz.signalr.klient/specialPayload(): kotlin/Any? // dev.alimmz.signalr.klient/specialPayload|specialPayload@kotlinx.serialization.json.JsonElement(){}[0]
+final fun dev.alimmz.signalr.klient/arguments(kotlin/Any?, kotlin/Array<out kotlin/Any?>, kotlin/Boolean): kotlin.collections/List<kotlinx.serialization.json/JsonElement> // dev.alimmz.signalr.klient/arguments|arguments(kotlin.Any?;kotlin.Array<out|kotlin.Any?>;kotlin.Boolean){}[0]
+final fun dev.alimmz.signalr.klient/specialValue(kotlin/Any?): kotlinx.serialization.json/JsonArray? // dev.alimmz.signalr.klient/specialValue|specialValue(kotlin.Any?){}[0]
+final inline fun <#A: reified kotlin/Any?> dev.alimmz.signalr.klient/hubArg(#A): kotlinx.serialization.json/JsonElement // dev.alimmz.signalr.klient/hubArg|hubArg(0:0){0§<kotlin.Any?>}[0]
+final inline fun <#A: reified kotlin/Any?> dev.alimmz.signalr.klient/hubInput(kotlinx.coroutines.flow/Flow<#A>): dev.alimmz.signalr.klient/HubInput // dev.alimmz.signalr.klient/hubInput|hubInput(kotlinx.coroutines.flow.Flow<0:0>){0§<kotlin.Any?>}[0]

@@ -1,4 +1,4 @@
-import dev.alimmz.ksignal.*
+import dev.alimmz.signalr.klient.*
 import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.websocket.*
 import kotlinx.coroutines.cancel

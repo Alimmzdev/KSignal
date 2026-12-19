@@ -15,6 +15,7 @@ export default defineConfig({
         text: 'Guide',
         items: [
           { text: 'Getting Started', link: '/getting-started' },
+          { text: 'Migrate to RC1', link: '/migration' },
           { text: 'Platform Setup', link: '/platform-setup' },
           { text: 'Versions & upgrades', link: '/versions' },
           { text: 'Transports & redirects', link: '/transports' },

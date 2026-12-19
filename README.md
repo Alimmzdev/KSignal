@@ -2,7 +2,7 @@
 
 A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single hub client across Android, iOS, JVM and WasmJS browser applications. SignalR Klient uses Ktor, coroutines and kotlinx.serialization.
 
-We renamed **KSignal** to **SignalR Klient** to avoid confusion with another project already listed as KSignal on [klibs.io](https://klibs.io/). The Maven coordinates (`dev.alimmz:ksignal`) and Kotlin package (`dev.alimmz.ksignal`) remain unchanged.
+We renamed **KSignal** to **SignalR Klient** to avoid confusion with another KSignal on [klibs.io](https://klibs.io/). The RC1 source preview uses `dev.alimmz:signalr-klient` and `dev.alimmz.signalr.klient`. See the [migration guide](docs/migration.md) before upgrading.
 
 [Documentation](https://ksignal.alimmz.dev) · [Maven Central 0.2.0](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.2.0) · [Apache-2.0](LICENSE)
 
@@ -10,6 +10,7 @@ We renamed **KSignal** to **SignalR Klient** to avoid confusion with another pro
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
+| 1.0.0-RC1 | Local snapshot | [New artifact, module and package](docs/migration.md) |
 | 0.19.0 | Local snapshot | [Toggle hub message logging](docs/performance.md#message-content-logging) |
 | 0.18.0 | Local snapshot | [Runtime settings, HTTP token refresh and Flutter retry schedule](docs/transports.md#runtime-settings) |
 | 0.17.0 | Local snapshot | [Credential handling, diagnostics and session cleanup](docs/versions.md#v0170) |
@@ -34,10 +35,12 @@ See the [version guide](docs/versions.md) for exact source revisions, local buil
 
 ## Connect from commonMain
 
+The examples use RC1 imports. For the published 0.2.0 library use `dev.alimmz.ksignal` instead of `dev.alimmz.signalr.klient`.
+
 Pass a hub URL and an existing Ktor client with the WebSockets plugin installed. The server defines the method names, argument types and event payloads. For example, a hub with an `Echo(string text)` method returning a string can be called like this.
 
 ```kotlin
-import dev.alimmz.ksignal.HubConnectionBuilder
+import dev.alimmz.signalr.klient.HubConnectionBuilder
 import io.ktor.client.HttpClient
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -66,11 +69,11 @@ commonMain.dependencies {
 }
 ```
 
-For the 0.19.0 source revision in the [version guide](docs/versions.md), run `./gradlew :ksignal:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
+For the [RC1 preview](docs/migration.md), run `./gradlew :signalr-klient:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.19.0-SNAPSHOT")
+    implementation("dev.alimmz:signalr-klient:1.0.0-RC1-SNAPSHOT")
 }
 ```
 
@@ -87,7 +90,7 @@ Use `withRequestTimeout` for HTTP deadlines and `RetryPolicy.flutterDefault()` f
 The [chat example](sample/src/main/kotlin/Main.kt) uses an application-defined `JoinRoom` method and a `MessageReceived` event. Collect before joining so that the first event can arrive before the server returns a completion. SignalR group membership belongs to the connection, so join again after reconnecting.
 
 ```kotlin
-import dev.alimmz.ksignal.*
+import dev.alimmz.signalr.klient.*
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -341,10 +344,10 @@ When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 
 | Target | Build check |
 | --- | --- |
-| JVM | `./gradlew :ksignal:jvmTest :sample:installDist` |
-| Android API 23+ | `./gradlew :ksignal:compileAndroidMain` with SDK 35 |
-| iOS arm64, simulator arm64 and x64 | `./gradlew :ksignal:compileKotlinIosArm64 :ksignal:iosSimulatorArm64Test` on Apple Silicon |
-| WasmJS browser | `./gradlew :ksignal:compileTestKotlinWasmJs` |
+| JVM | `./gradlew :signalr-klient:jvmTest :sample:installDist` |
+| Android API 23+ | `./gradlew :signalr-klient:compileAndroidMain` with SDK 35 |
+| iOS arm64, simulator arm64 and x64 | `./gradlew :signalr-klient:compileKotlinIosArm64 :signalr-klient:iosSimulatorArm64Test` on Apple Silicon |
+| WasmJS browser | `./gradlew :signalr-klient:compileTestKotlinWasmJs` |
 
 The common tests use a fake transport and virtual time. Runtime testing on each target and interoperability with a production-configured ASP.NET Core hub remain release checks.
 

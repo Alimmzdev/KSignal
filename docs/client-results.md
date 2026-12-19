@@ -7,7 +7,7 @@ Available in the [0.9.0 snapshot](./versions#v090). An ASP.NET Core 7 or later h
 Register before `start()` so the client can answer the first request. The input and result types must match the server contract.
 
 ```kotlin
-import dev.alimmz.ksignal.*
+import dev.alimmz.signalr.klient.*
 
 fun registerEditor(hub: HubConnection, isDirty: suspend (String) -> Boolean): ResultRegistration =
     hub.onResult<String, Boolean>("HasChanges") { documentId ->

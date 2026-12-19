@@ -26,7 +26,7 @@ public async IAsyncEnumerable<int> Counter(
 Pass a connected hub to this function. It prints 0, 1 and 2, then asks the server to stop producing results.
 
 ```kotlin
-import dev.alimmz.ksignal.HubConnection
+import dev.alimmz.signalr.klient.HubConnection
 import kotlinx.coroutines.flow.take
 
 suspend fun preview(hub: HubConnection) {
@@ -60,7 +60,7 @@ public async Task<int> Sum(IAsyncEnumerable<int> values)
 ```
 
 ```kotlin
-import dev.alimmz.ksignal.HubConnection
+import dev.alimmz.signalr.klient.HubConnection
 import kotlinx.coroutines.flow.flowOf
 
 suspend fun sum(hub: HubConnection): Int =
@@ -82,7 +82,7 @@ Available in the [0.14.0 snapshot](./versions#v0140). Use `hubInput` for each st
 The [sample hub](https://github.com/Alimmzdev/SignalR-Klient/blob/main/sample/README.md) defines `Combine(string prefix, IAsyncEnumerable<int> numbers, IAsyncEnumerable<string> words)`. It appends the words and the sum of the numbers to the prefix.
 
 ```kotlin
-import dev.alimmz.ksignal.*
+import dev.alimmz.signalr.klient.*
 import kotlinx.coroutines.flow.*
 
 suspend fun combine(hub: HubConnection): String =
