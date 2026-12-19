@@ -1,6 +1,6 @@
 # Streaming
 
-Server streams require **0.4.0 or later**. [Client uploads](#client-to-server-uploads) require **0.5.0 or later**. Follow the [local build guide](./versions#build-a-snapshot-locally) to choose a source revision.
+Server streams require **0.4.0 or later**. [Client uploads](#client-to-server-uploads) require **0.5.0 or later**. Both are included in the [Maven Central release candidate](./getting-started).
 
 Use `stream<T>` when a hub method produces multiple results for a single call. For broadcasts sent to an event name, use `on<T>`.
 
@@ -75,7 +75,7 @@ Cancel the calling coroutine to stop an upload. If the source fails or the calle
 
 ## Multiple inputs and duplex streaming
 
-Available in the [0.14.0 snapshot](./versions#v0140). Use `hubInput` for each streaming parameter, in the order declared on the server. Pass ordinary parameters separately in `args`. Each input has its own type and stream ID. Items stay ordered within each flow. Independent flows can interleave.
+Available since [0.14.0](./versions#v0140). Use `hubInput` for each streaming parameter, in the order declared on the server. Pass ordinary parameters separately in `args`. Each input has its own type and stream ID. Items stay ordered within each flow. Independent flows can interleave.
 
 ### Upload several flows for one result
 

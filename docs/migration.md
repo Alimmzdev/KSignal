@@ -1,16 +1,12 @@
 # Migrating from KSignal to SignalR Klient
 
-The new name avoids a conflict with another KSignal on [klibs.io](https://klibs.io/). The 1.0 release candidate moves the package and artifact together. **RC1 is a source preview.** The latest published 0.x version remains available.
+The new name avoids a conflict with another KSignal on [klibs.io](https://klibs.io/). The 1.0 release candidate moves the package and artifact together. Install [1.0.0-RC1 from Maven Central](https://central.sonatype.com/artifact/dev.alimmz/signalr-klient/1.0.0-RC1) using `mavenCentral()`.
 
-| | Published 0.2.0 | RC1 local build |
+| | Published 0.2.0 | 1.0.0-RC1 |
 | --- | --- | --- |
-| Dependency | `dev.alimmz:ksignal:0.2.0` | `dev.alimmz:signalr-klient:1.0.0-RC1-SNAPSHOT` |
+| Dependency | `dev.alimmz:ksignal:0.2.0` | `dev.alimmz:signalr-klient:1.0.0-RC1` |
 | Imports | `dev.alimmz.ksignal.*` | `dev.alimmz.signalr.klient.*` |
 | Gradle project | `:ksignal` | `:signalr-klient` |
-
-## Build the preview
-
-From the RC1 source checkout, use JDK 21 and Android SDK 35. Use macOS with Xcode to include iOS. Run `./gradlew :signalr-klient:publishToMavenLocal` or `gradlew.bat :signalr-klient:publishToMavenLocal` on Windows. This installs artifacts locally. Add `mavenLocal()` to your app's dependency repositories alongside `mavenCentral()` while testing.
 
 ## Update your app
 
@@ -20,7 +16,7 @@ From the RC1 source checkout, use JDK 21 and Android SDK 35. Use macOS with Xcod
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.alimmz:signalr-klient:1.0.0-RC1-SNAPSHOT")
+    implementation("dev.alimmz:signalr-klient:1.0.0-RC1")
 }
 ```
 

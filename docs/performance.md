@@ -1,6 +1,6 @@
 # Metrics and performance
 
-Available in the [0.16.0 snapshot](./versions#v0160). Metrics are opt-in. The library stores counters in memory and sends no telemetry.
+Available since [0.16.0](./versions#v0160). Metrics are opt-in. The library stores counters in memory and sends no telemetry.
 
 ## Inspect a connection
 
@@ -39,7 +39,7 @@ Diagnostics report invocation errors and timeouts without payloads or server err
 
 ## Message content logging
 
-Available in the [0.19.0 snapshot](./versions#v0190). Content logging starts disabled. Register a diagnostic sink, then enable it only for the time you need.
+Available since [0.19.0](./versions#v0190). Content logging starts disabled. Register a diagnostic sink, then enable it only for the time you need.
 
 ```kotlin
 val hub = HubConnectionBuilder.create(url)

@@ -1,12 +1,12 @@
 # SignalR Klient versions
 
-We renamed **KSignal** to **SignalR Klient** to avoid confusion with another KSignal on [klibs.io](https://klibs.io/). The RC1 source preview uses `dev.alimmz:signalr-klient` and `dev.alimmz.signalr.klient`. See the [migration guide](./migration) before upgrading.
+We renamed **KSignal** to **SignalR Klient** to avoid confusion with another KSignal on [klibs.io](https://klibs.io/). The first release candidate uses `dev.alimmz:signalr-klient` and `dev.alimmz.signalr.klient`. See the [migration guide](./migration) before upgrading.
 
-Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.org/maven2/dev/alimmz/ksignal/maven-metadata.xml). For RC1 follow the [migration guide](./migration). All 0.x revisions below use the old module and import prefix. Choose a local build below if you need newer APIs. Each version includes the features of the preceding versions.
+Install [1.0.0-RC1 from Maven Central](https://central.sonatype.com/artifact/dev.alimmz/signalr-klient/1.0.0-RC1) using the [Gradle quickstart](./getting-started). The 0.x entries document earlier APIs under the old package and artifact.
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
-| [1.0.0-RC1](./migration) | New coordinates and public API baseline | `1.0.0-RC1-SNAPSHOT` | [e94033b](https://github.com/Alimmzdev/SignalR-Klient/tree/e94033b02bd4fce41569e7f9940e8b200460f23a) |
+| [1.0.0-RC1](./migration) | New coordinates and public API baseline | `1.0.0-RC1` | [v1.0.0-RC1](https://github.com/Alimmzdev/SignalR-Klient/tree/v1.0.0-RC1) |
 | [0.19.0](#v0190) | Opt-in message content logging | `0.19.0-SNAPSHOT` | [5ea9bbc](https://github.com/Alimmzdev/SignalR-Klient/tree/5ea9bbc16a70c6e16c9d77200347f2aaf462ee17) |
 | [0.18.0](#v0180) | Runtime settings and per-request credentials | `0.18.0-SNAPSHOT` | [8139072](https://github.com/Alimmzdev/SignalR-Klient/tree/813907264b57c0c785e1a7e673782070d8a80e00) |
 | [0.17.0](#v0170) | Connection safety and API stability | `0.17.0-SNAPSHOT` | [cc2b95e](https://github.com/Alimmzdev/SignalR-Klient/tree/cc2b95e2697753191cc2cff37087b8377381aa59) |
@@ -27,9 +27,9 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 | [0.2.0](#v020) | Pass Kotlin arguments and manage listeners | `0.2.0` | [v0.2.0](https://github.com/Alimmzdev/SignalR-Klient/tree/v0.2.0) |
 | [0.1.0](#v010) | Connect and call a hub | `0.1.0` | [v0.1.0](https://github.com/Alimmzdev/SignalR-Klient/tree/v0.1.0) |
 
-## Build a snapshot locally
+## Historical 0.x builds {#build-a-snapshot-locally}
 
-For RC1 use the [new module and commands](./migration). The following instructions cover 0.x. Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try 0.19.0, run the following commands.
+Skip this section for RC1. These steps reproduce older 0.x snapshots. Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try 0.19.0, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git

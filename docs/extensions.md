@@ -1,6 +1,6 @@
 # Custom protocols and transports
 
-The [0.15.0 snapshot](./versions#v0150) lets you replace the hub message codec, the transport, or both in common Kotlin. The library still handles negotiation, the JSON handshake, invocation IDs, typed events, streaming and full reconnects.
+[SignalR Klient 0.15.0](./versions#v0150) lets you replace the hub message codec, the transport, or both in common Kotlin. The library still handles negotiation, the JSON handshake, invocation IDs, typed events, streaming and full reconnects.
 
 ## Run the sample
 

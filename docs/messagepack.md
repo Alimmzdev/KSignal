@@ -1,6 +1,6 @@
 # MessagePack
 
-The [0.10.0 snapshot](./versions#v0100) can send SignalR hub messages as compact binary arrays. JSON remains the default. Follow [Versions](./versions#build-a-snapshot-locally) to build this snapshot and [Platform Setup](./platform-setup) to configure your Ktor client.
+[SignalR Klient 0.10.0](./versions#v0100) can send SignalR hub messages as compact binary arrays. JSON remains the default. Follow [Getting Started](./getting-started) to install RC1 and [Platform Setup](./platform-setup) to configure your Ktor client.
 
 ## Enable the server protocol
 
@@ -76,7 +76,7 @@ Use these types directly for typed events, client results and stream items too. 
 
 ## Run the integration test
 
-With .NET 8 and the [snapshot build tools](./versions#build-a-snapshot-locally) installed, run the following from the repository root.
+With .NET 8, JDK 21 and Android SDK 35 installed, run the following from the repository root.
 
 ```sh
 dotnet run --project integration/Interop.csproj --urls http://127.0.0.1:39511

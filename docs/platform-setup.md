@@ -1,6 +1,6 @@
 # Platform Setup
 
-Use SignalR Klient from `commonMain` and supply a Ktor engine in each platform source set your app targets. The examples use Ktor 3.3.1, the version used by SignalR Klient 0.2.0.
+[Install SignalR Klient](./getting-started#install-signalr-klient) in `commonMain` and supply a Ktor engine in each platform source set your app targets. The examples use Ktor 3.3.1, the version used by SignalR Klient 1.0.0-RC1.
 
 ## Add the engine
 
