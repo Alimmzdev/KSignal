@@ -32,7 +32,7 @@ jobs:
         with:
           cache-disabled: true
       - name: Test and compile
-        run: ./gradlew --no-daemon :signalr-klient:jvmTest :signalr-klient:iosSimulatorArm64Test :signalr-klient:compileAndroidMain :signalr-klient:compileTestKotlinWasmJs
+        run: ./gradlew --no-daemon :signalr-klient:checkLegacyAbi :signalr-klient:jvmTest :signalr-klient:iosSimulatorArm64Test :signalr-klient:compileAndroidMain :signalr-klient:compileTestKotlinWasmJs
       - name: Sign and stage for manual approval in Central Portal
         shell: bash
         env:

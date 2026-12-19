@@ -25,15 +25,9 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6.5.0
       - run: ./gradlew ${{ matrix.tasks }}
-      - if: runner.os == 'macOS'
-        run: |
-          ./gradlew :signalr-klient:updateLegacyAbi
-          find signalr-klient/api -type f | while read -r path; do
-            echo "BEGIN_API $path"
-            gzip -c "$path" | base64 | fold -w 120
-            echo
-            echo END_API
-          done
+      - name: Check public Kotlin ABI across all targets
+        if: runner.os == 'macOS'
+        run: ./gradlew :signalr-klient:checkLegacyAbi
   interop:
     runs-on: ubuntu-latest
     timeout-minutes: 15
