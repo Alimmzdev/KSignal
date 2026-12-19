@@ -2,7 +2,7 @@
 
 Add SignalR Klient to a Kotlin Multiplatform project, supply a Ktor WebSocket engine for your target, and call a method on an ASP.NET Core SignalR hub.
 
-This quickstart uses **0.2.0** from Maven Central. For RC1 use the [new dependency and imports](./migration). Other guides use the RC1 package. For older versions and newer source builds, check [Versions & upgrades](./versions).
+This guide uses **1.0.0-RC1**, the latest release candidate on [Maven Central](https://central.sonatype.com/artifact/dev.alimmz/signalr-klient/1.0.0-RC1). Upgrading from KSignal? Follow the [migration guide](./migration) to change both the dependency and imports.
 
 ## Install SignalR Klient
 
@@ -12,7 +12,7 @@ Add `mavenCentral()` to your project's dependency repositories. Then add SignalR
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.2.0")
+            implementation("dev.alimmz:signalr-klient:1.0.0-RC1")
         }
     }
 }
@@ -25,7 +25,7 @@ Follow [Platform Setup](./platform-setup) to create the Ktor client for your tar
 Put this function in `commonMain`. Pass the HTTP(S) URL for your hub, such as `https://example.com/chat`, and the client from your platform setup.
 
 ```kotlin
-import dev.alimmz.ksignal.HubConnectionBuilder
+import dev.alimmz.signalr.klient.HubConnectionBuilder
 import io.ktor.client.HttpClient
 
 suspend fun echo(http: HttpClient, hubUrl: String, message: String): String {
@@ -46,11 +46,11 @@ The hub needs a method named `Echo` that accepts a string and returns a string. 
 
 The application owns the injected `HttpClient`. Reuse it and close it when all connections using it have stopped.
 
-To answer requests from a hub in the 0.9.0 snapshot, see [Client results](./client-results).
+To answer requests from a hub, see [Client results](./client-results).
 
-## Authentication and diagnostics in 0.3.0 {#authentication}
+## Authentication and diagnostics {#authentication}
 
-These APIs require a [local build of 0.3.0 or later](./versions#build-a-snapshot-locally). Configure bearer tokens with
+Configure bearer tokens with
 `withAccessTokenFactory { ... }`. The factory runs for every connection attempt.
 For a native client whose server expects an Authorization header, use
 `withWebSocketAuthentication(WebSocketAuthentication.BearerHeader)`. Keep the

@@ -8,6 +8,7 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: '/getting-started' },
       { text: 'Versions', link: '/versions' },
+      { text: 'Maven Central', link: 'https://central.sonatype.com/artifact/dev.alimmz/signalr-klient/1.0.0-RC1' },
       { text: 'Releases', link: 'https://github.com/Alimmzdev/SignalR-Klient/releases' },
     ],
     sidebar: [

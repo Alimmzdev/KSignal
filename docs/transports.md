@@ -1,10 +1,10 @@
 # Transports and redirects
 
-Long Polling and SignalR negotiation redirects require a [local build of 0.6.0 or later](./versions#build-a-snapshot-locally). WebSockets remain the default. Use `withTransport` to pin one transport or opt into fallback below.
+RC1 includes Long Polling and SignalR negotiation redirects. WebSockets remain the default. Use `withTransport` to pin one transport or opt into fallback below.
 
 ## Runtime settings
 
-Available in the [0.18.0 snapshot](./versions#v0180). This example uses a hub with two paths on the same origin.
+Available since [0.18.0](./versions#v0180). This example uses a hub with two paths on the same origin.
 
 ```kotlin
 val hub = HubConnectionBuilder.create("https://example.org/hub")
@@ -40,7 +40,7 @@ try {
 
 ## Automatic fallback
 
-Available in the [0.8.0 snapshot](./versions#v080). The default order with fallback enabled is WebSockets, Server-Sent Events, then Long Polling. For example, a proxy may block a WebSocket upgrade even when the server advertises it. SignalR Klient can then open an SSE connection.
+Available since [0.8.0](./versions#v080). The default order with fallback enabled is WebSockets, Server-Sent Events, then Long Polling. For example, a proxy may block a WebSocket upgrade even when the server advertises it. SignalR Klient can then open an SSE connection.
 
 ```kotlin
 val hub = HubConnectionBuilder.create(url)
@@ -76,7 +76,7 @@ for (failure in hub.transportFailures.value) {
 
 ## Server-Sent Events
 
-Available in the [0.7.0 snapshot](./versions#v070). Choose SSE when the hub offers ServerSentEvents with text transfer and your proxy supports streaming responses. Use the HTTP or HTTPS hub URL.
+Available since [0.7.0](./versions#v070). Choose SSE when the hub offers ServerSentEvents with text transfer and your proxy supports streaming responses. Use the HTTP or HTTPS hub URL.
 
 ```kotlin
 import dev.alimmz.signalr.klient.HubConnectionBuilder
@@ -149,7 +149,7 @@ The allowlist applies to SignalR JSON redirects. HTTP redirects, default headers
 
 ## Stateful reconnect
 
-The [0.12.0 snapshot](./versions#v0120) can resume an existing SignalR session after a short WebSocket interruption. Enable the feature on an ASP.NET Core 8 or later hub.
+[SignalR Klient 0.12.0](./versions#v0120) can resume an existing SignalR session after a short WebSocket interruption. Enable the feature on an ASP.NET Core 8 or later hub.
 
 ```csharp
 builder.Services.AddSignalR(options => options.StatefulReconnectBufferSize = 100_000);
@@ -186,7 +186,7 @@ The [integration test](./messagepack#run-the-integration-test) aborts a WebSocke
 
 ## Retry policies and dynamic URLs
 
-The [0.13.0 snapshot](./versions#v0130) adds control over full reconnect rounds. Initial startup errors still return to the caller. A server Close with reconnect disabled always ends the session.
+[SignalR Klient 0.13.0](./versions#v0130) adds control over full reconnect rounds. Initial startup errors still return to the caller. A server Close with reconnect disabled always ends the session.
 
 ### Choose a retry policy
 

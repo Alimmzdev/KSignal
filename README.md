@@ -2,9 +2,21 @@
 
 A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single hub client across Android, iOS, JVM and WasmJS browser applications. SignalR Klient uses Ktor, coroutines and kotlinx.serialization.
 
-We renamed **KSignal** to **SignalR Klient** to avoid confusion with another KSignal on [klibs.io](https://klibs.io/). The RC1 source preview uses `dev.alimmz:signalr-klient` and `dev.alimmz.signalr.klient`. See the [migration guide](docs/migration.md) before upgrading.
+We renamed **KSignal** to **SignalR Klient** to avoid confusion with another KSignal on [klibs.io](https://klibs.io/). The first release candidate uses `dev.alimmz:signalr-klient` and `dev.alimmz.signalr.klient`. See the [migration guide](docs/migration.md) before upgrading.
 
-[Documentation](https://signalr-klient.alimmz.dev) · [Maven Central 0.2.0](https://central.sonatype.com/artifact/dev.alimmz/ksignal/0.2.0) · [Apache-2.0](LICENSE)
+[Documentation](https://signalr-klient.alimmz.dev) · [Maven Central 1.0.0-RC1](https://central.sonatype.com/artifact/dev.alimmz/signalr-klient/1.0.0-RC1) · [Apache-2.0](LICENSE)
+
+## Add to a KMP app
+
+Configure `mavenCentral()` in your dependency repositories and add the **1.0.0-RC1** release candidate to your shared module. Enable the Kotlin serialization plugin for `@Serializable` models.
+
+```kotlin
+commonMain.dependencies {
+    implementation("dev.alimmz:signalr-klient:1.0.0-RC1")
+}
+```
+
+Supply a Ktor 3.3.1 WebSocket engine in each platform source set, for example CIO on JVM, OkHttp on Android, Darwin on iOS and JS on WasmJS. Install `WebSockets` on the injected client. Your application owns that client and closes it after all hubs stop.
 
 ## Run the Compose sample
 
@@ -16,7 +28,7 @@ The [runtime workflow](.github/workflows/runtime.yml) tests the SDK on an Androi
 
 | Version | Availability | Added in this version |
 | --- | --- | --- |
-| 1.0.0-RC1 | Local snapshot | [New artifact, module and package](docs/migration.md) |
+| 1.0.0-RC1 | Maven Central (pre-release) | [New artifact, module and package](docs/migration.md) |
 | 0.19.0 | Local snapshot | [Toggle hub message logging](docs/performance.md#message-content-logging) |
 | 0.18.0 | Local snapshot | [Runtime settings, HTTP token refresh and Flutter retry schedule](docs/transports.md#runtime-settings) |
 | 0.17.0 | Local snapshot | [Credential handling, diagnostics and session cleanup](docs/versions.md#v0170) |
@@ -41,8 +53,6 @@ See the [version guide](docs/versions.md) for exact source revisions, local buil
 
 ## Connect from commonMain
 
-The examples use RC1 imports. For the published 0.2.0 library use `dev.alimmz.ksignal` instead of `dev.alimmz.signalr.klient`.
-
 Pass a hub URL and an existing Ktor client with the WebSockets plugin installed. The server defines the method names, argument types and event payloads. For example, a hub with an `Echo(string text)` method returning a string can be called like this.
 
 ```kotlin
@@ -65,27 +75,7 @@ suspend fun echo(client: HttpClient, hubUrl: String, text: String): String {
 
 For a long-lived connection, start once and stop when the owning scope ends. The [JVM sample](sample/) shows typed events, authentication and reconnects.
 
-## Add to a KMP app
-
-With `mavenCentral()` configured, add the latest published version to your shared module.
-
-```kotlin
-commonMain.dependencies {
-    implementation("dev.alimmz:ksignal:0.2.0")
-}
-```
-
-For the [RC1 preview](docs/migration.md), run `./gradlew :signalr-klient:publishToMavenLocal` with the Android SDK installed. Build on macOS with Xcode for iOS artifacts. Add `mavenLocal()` to your app's repositories and enable the Kotlin serialization plugin.
-
-```kotlin
-commonMain.dependencies {
-    implementation("dev.alimmz:signalr-klient:1.0.0-RC1-SNAPSHOT")
-}
-```
-
-Supply a Ktor 3.3.1 WebSocket engine in each platform source set, for example CIO on JVM, OkHttp on Android, Darwin on iOS and JS on WasmJS. Install `WebSockets` on the injected client. Your application owns that client and closes it after all hubs stop.
-
-## Runtime settings (0.18.0 snapshot)
+## Runtime settings (since 0.18.0)
 
 Use `withRequestTimeout` for HTTP deadlines and `RetryPolicy.flutterDefault()` for four reconnect attempts. Adjust timing with `hub.updateKeepAlive` and `hub.updateRequestTimeout`. Use `hub.setBaseUrl` while disconnected or reconnecting.
 
@@ -139,15 +129,15 @@ suspend fun listen(
 
 Use `withNegotiationHeaders` and `withWebSocketHeaders` to configure each request independently. Keep query authentication in browsers. For native clients, see the [bearer header and diagnostic logger example](docs/versions.md).
 
-### Message content logging (0.19.0 snapshot)
+### Message content logging (since 0.19.0)
 
 Configure `withDiagnostics` and set `hub.logMessageContent = true` to inspect sent and received messages at Debug level. Set it to `false` without restarting the hub. This is off by default. Application data can contain secrets. Read the [redaction limits and example](docs/performance.md#message-content-logging) before enabling it.
 
-## Connection metrics (0.16.0 snapshot)
+## Connection metrics (since 0.16.0)
 
 Enable `withMetrics()` on the builder and read `hub.metrics?.value` for traffic, call timing, failures and reconnects. Metrics stay local. See [the field definitions and load test](docs/performance.md) for the JSON and MessagePack comparison.
 
-## Custom protocols and transports (0.15.0 snapshot)
+## Custom protocols and transports (since 0.15.0)
 
 Supply a `HubProtocol` or a `Transport` factory independently. The [JVM example](sample/src/main/kotlin/Extensions.kt) combines both.
 
@@ -161,7 +151,7 @@ val hub = HubConnectionBuilder.create(url)
 
 See [extension contracts and compatibility](docs/extensions.md). Add `HubTransport.Custom` to exhaustive transport checks when upgrading.
 
-## Duplex streaming (0.14.0 snapshot)
+## Duplex streaming (since 0.14.0)
 
 Send two typed flows and collect results while the inputs are still running.
 
@@ -172,7 +162,7 @@ hub.duplex<String>("Pair", hubInput(flowOf(1, 2)), hubInput(flowOf("a", "b")))
 
 See [multiple inputs and duplex streaming](docs/streaming.md#multiple-inputs-and-duplex-streaming) for single-result uploads and the sample hub.
 
-## Retry policies (0.13.0 snapshot)
+## Retry policies (since 0.13.0)
 
 Retry immediately, then after two, ten and thirty seconds. Stop if all four attempts fail.
 
@@ -185,7 +175,7 @@ val hub = HubConnectionBuilder.create(hubUrl)
 
 Use `withAutomaticReconnect(maxAttempts = 4)` for bounded exponential backoff. See [custom policies and endpoint failover](docs/transports.md#retry-policies-and-dynamic-urls) for `withUrlFactory`.
 
-## Stateful reconnect (0.12.0 snapshot)
+## Stateful reconnect (since 0.12.0)
 
 Enable `AllowStatefulReconnects` on ASP.NET Core 8+ and use negotiated WebSockets.
 
@@ -199,7 +189,7 @@ val hub = HubConnectionBuilder.create(hubUrl)
 
 A successful resume preserves the connection ID and pending invocations. Full reconnects start a new session. See [buffer limits and recovery behavior](docs/transports.md#stateful-reconnect).
 
-## MessagePack (0.10.0 snapshot)
+## MessagePack (since 0.10.0)
 
 Enable `AddMessagePackProtocol()` on the ASP.NET Core server and select the protocol on the builder.
 
@@ -219,7 +209,7 @@ val bytes = hub.invoke<ByteArray>("EchoBytes", byteArrayOf(0, 1, -1))
 
 JSON stays the default. MessagePack fallback skips SSE. See [server setup and supported payloads](docs/messagepack.md).
 
-## Client results (0.9.0 snapshot)
+## Client results (since 0.9.0)
 
 An ASP.NET Core 7 or later hub can ask a connected client for a typed reply. Register the handler before starting the connection.
 
@@ -276,7 +266,7 @@ val hub = HubConnectionBuilder.create(url)
 
 Long Polling requires negotiation. All three transports support SignalR negotiation redirects. See [Transports and redirects](docs/transports.md) for cross-origin settings and timeouts.
 
-## Client uploads (0.5.0 snapshot)
+## Client uploads (since 0.5.0)
 
 Send a Flow to a hub method and await its typed result.
 
@@ -344,7 +334,7 @@ When upgrading, add `HubState.Disconnecting` to exhaustive state checks.
 - `on<T>` decodes a single event argument in order with no replay. Collectors belong to the calling scope. Messages are limited to 1,048,576 UTF-16 code units. A backlog above 256 queued events closes the connection to avoid unbounded memory use.
 - `state` is a StateFlow of Disconnected, Connecting, Connected, Reconnecting and Disconnecting. Initial connection errors return to the caller. After a successful connection, automatic retries use capped exponential backoff with jitter. A server Close without allowReconnect ends the session.
 - `withKeepAlive(15000, 30000)` sets the default ping interval and inbound timeout in milliseconds. For WebSockets and SSE the server must also send keepalives. Long Polling uses a separate 120-second poll deadline. The logger is silent unless configured with `withLogger` or `withDiagnostics`.
-- JSON protocol v1 supports invocation, completion, ping and close. The snapshot supports streaming in both directions. The 0.10.0 snapshot also supports MessagePack v1.
+- JSON protocol v1 supports invocation, completion, ping and close. RC1 supports streaming in both directions and MessagePack v1.
 
 ## Development
 

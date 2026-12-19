@@ -1,6 +1,6 @@
 # Client results
 
-Available in the [0.9.0 snapshot](./versions#v090). An ASP.NET Core 7 or later hub can invoke a method on a specific client and await its reply. This is useful when the answer depends on local state, such as whether a document has unsaved changes.
+Available since [0.9.0](./versions#v090). An ASP.NET Core 7 or later hub can invoke a method on a specific client and await its reply. This is useful when the answer depends on local state, such as whether a document has unsaved changes.
 
 ## Register a handler
 
