@@ -3,11 +3,14 @@
 Use Node.js 22. Run `npm ci --prefix docs`, then `npm run dev --prefix docs`.
 Run `npm run build --prefix docs` before submitting a change.
 
-GitHub Actions builds pull requests and deploys changes from main. In Settings → Pages, set the source to GitHub Actions and the custom domain to `ksignal.alimmz.dev`. In DNS, set a CNAME for `ksignal` pointing to `alimmzdev.github.io`. Enable HTTPS in Pages after GitHub verifies DNS and issues the certificate. The workflow builds URLs for the root of the custom domain.
+## Documentation domain
 
-## Planned domain migration
+GitHub Actions builds pull requests and deploys from main. The site uses the root of `signalr-klient.alimmz.dev`. The Pages workflow requires the custom domain to be configured separately in GitHub.
 
-Keep the current site active until `signalr-klient.alimmz.dev` is configured. Verify domain ownership in GitHub Pages, create the DNS-only CNAME `signalr-klient` pointing to `alimmzdev.github.io`, then switch the Pages custom domain and `docs/public/CNAME` together. Check HTTPS and update the README link. Redirect old documentation paths at the DNS provider’s HTTP edge and remove any unused Pages alias.
+1. Verify ownership of `alimmz.dev` in GitHub Pages. Keep the old site available while preparing the change.
+2. Create a DNS-only CNAME for `signalr-klient` pointing to `alimmzdev.github.io`. Check with `nslookup -type=CNAME signalr-klient.alimmz.dev`.
+3. Select GitHub Actions in Settings → Pages, save the new custom domain, wait for the DNS check and certificate, then enforce HTTPS.
+4. Verify the home page and `/getting-started.html` over HTTPS before switching public links. Update the repository homepage. Configure an HTTPS redirect from `ksignal.alimmz.dev` that preserves paths and query strings, or remove the unused DNS alias.
 
 ## Document a version
 
