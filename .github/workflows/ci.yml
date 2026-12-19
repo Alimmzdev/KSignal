@@ -11,7 +11,7 @@ jobs:
       matrix:
         include:
           - runner: ubuntu-latest
-            context: "verify (ubuntu-latest, :ksignal:jvmTest :ksignal:compileTestKotlinWasmJs :ksignal:compileAndroidM...)"
+            context: "verify (ubuntu-latest, :ksignal:jvmTest :ksignal:compileTestKotlinWasmJs :ksignal:compileAndroidM..."
             tasks: :signalr-klient:jvmTest :signalr-klient:compileTestKotlinWasmJs :signalr-klient:compileAndroidMain :sample:installDist
           - runner: macos-latest
             context: "verify (macos-latest, :ksignal:compileKotlinIosArm64 :ksignal:iosSimulatorArm64Test)"

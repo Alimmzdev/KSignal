@@ -17,7 +17,7 @@
     {"type": "required_status_checks", "parameters": {
       "strict_required_status_checks_policy": false,
       "required_status_checks": [
-        {"context": "verify (ubuntu-latest, :ksignal:jvmTest :ksignal:compileTestKotlinWasmJs :ksignal:compileAndroidM...)", "integration_id": 15368},
+        {"context": "verify (ubuntu-latest, :ksignal:jvmTest :ksignal:compileTestKotlinWasmJs :ksignal:compileAndroidM...", "integration_id": 15368},
         {"context": "verify (macos-latest, :ksignal:compileKotlinIosArm64 :ksignal:iosSimulatorArm64Test)", "integration_id": 15368}
       ]
     }}
