@@ -4,14 +4,18 @@ permissions:
   contents: read
 jobs:
   verify:
+    # Keep the existing required check names until the repository ruleset is migrated.
+    name: ${{ matrix.context }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - runner: ubuntu-latest
-            tasks: :ksignal:jvmTest :ksignal:compileTestKotlinWasmJs :ksignal:compileAndroidMain :sample:installDist
+            context: "verify (ubuntu-latest, :ksignal:jvmTest :ksignal:compileTestKotlinWasmJs :ksignal:compileAndroidM...)"
+            tasks: :signalr-klient:jvmTest :signalr-klient:compileTestKotlinWasmJs :signalr-klient:compileAndroidMain :sample:installDist
           - runner: macos-latest
-            tasks: :ksignal:compileKotlinIosArm64 :ksignal:iosSimulatorArm64Test
+            context: "verify (macos-latest, :ksignal:compileKotlinIosArm64 :ksignal:iosSimulatorArm64Test)"
+            tasks: :signalr-klient:compileKotlinIosArm64 :signalr-klient:iosSimulatorArm64Test
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -21,6 +25,15 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6.5.0
       - run: ./gradlew ${{ matrix.tasks }}
+      - if: runner.os == 'macOS'
+        run: |
+          ./gradlew :signalr-klient:updateLegacyAbi
+          find signalr-klient/api -type f | while read -r path; do
+            echo "BEGIN_API $path"
+            gzip -c "$path" | base64 | fold -w 120
+            echo
+            echo END_API
+          done
   interop:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -49,7 +62,7 @@ jobs:
           server=$!
           trap 'kill "$server" || true' EXIT
           curl --fail --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:39511/health
-          ./gradlew :ksignal:jvmTest --tests dev.alimmz.ksignal.InteropTest --tests dev.alimmz.ksignal.CloudLoadTest --tests dev.alimmz.ksignal.FlutterComparisonTest --rerun
+          ./gradlew :signalr-klient:jvmTest --tests dev.alimmz.signalr.klient.InteropTest --tests dev.alimmz.signalr.klient.CloudLoadTest --tests dev.alimmz.signalr.klient.FlutterComparisonTest --rerun
           cat "$KSIGNAL_REPORT" >> "$GITHUB_STEP_SUMMARY"
           cd integration/flutter
           flutter test test/comparison_test.dart --reporter expanded
