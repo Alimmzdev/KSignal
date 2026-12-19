@@ -1,6 +1,6 @@
 # Releasing SignalR Klient
 
-The release workflow stages a signed Kotlin Multiplatform publication under `dev.alimmz:signalr-klient`. Normal builds default to a local snapshot. RC1 snapshots stay local. Only a stable tag such as `v1.0.0` on a commit reachable from main starts staging.
+The release workflow stages a signed Kotlin Multiplatform publication under `dev.alimmz:signalr-klient`. Normal builds default to a local snapshot. Push a stable tag such as `v1.0.0` or a numbered release candidate such as `v1.0.0-RC1` on a commit reachable from main to start staging. The workflow strips the leading `v` and preserves the uppercase `-RC1` suffix. Both require manual approval in Central Portal.
 
 ## One-time setup
 
@@ -45,3 +45,9 @@ git push origin v1.0.0
 ```
 
 Watch [Actions](https://github.com/Alimmzdev/SignalR-Klient/actions/workflows/release.yml). Review the validated deployment in [Central Portal](https://central.sonatype.com/publishing/deployments). Check version, signatures and all seven modules including the root publication. Click Publish only when ready. Published versions are immutable. Drop an incorrect staging deployment before retrying.
+
+## Klibs.io indexing
+
+After staging succeeds, the separate `notify-klibs` job sends only the root Maven coordinates to the [JetBrains notifier endpoint](https://github.com/JetBrains/klibs-io/tree/master/notifier-plugin). Open the status link in the Actions summary. Approve the deployment in Central Portal within four days of notification. Klibs.io still needs the exact version on Google's Maven Central mirror, including the Kotlin tooling metadata and a POM pointing to the public GitHub repository.
+
+If notification fails or expires, rerun only the notification job after publication. Do not stage the same release again. If the artifact is present on the mirror but remains missing after discovery, follow the [Klibs.io indexing instructions](https://klibs.io/faq#how-do-i-add-a-project).
