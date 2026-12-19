@@ -4,21 +4,37 @@ import kotlinx.coroutines.flow.*
 
 /** Per-hub lifetime counters. Bytes include SignalR framing and exclude HTTP and WebSocket overhead. */
 public data class HubMetrics(
+    /** Outbound framed bytes. */
     val bytesSent: Long = 0,
+    /** Inbound framed bytes. */
     val bytesReceived: Long = 0,
+    /** Outbound message count. */
     val messagesSent: Long = 0,
+    /** Inbound message count. */
     val messagesReceived: Long = 0,
+    /** Attempts to restore a lost connection. */
     val reconnectAttempts: Long = 0,
+    /** Completed reconnects. */
     val reconnects: Long = 0,
+    /** Resumed stateful sessions. */
     val statefulResumes: Long = 0,
+    /** Calls still awaiting completion. */
     val activeCalls: Int = 0,
+    /** Calls completed successfully. */
     val successfulCalls: Long = 0,
+    /** Calls that ended in failure. */
     val failedCalls: Long = 0,
+    /** Calls cancelled by the caller. */
     val cancelledCalls: Long = 0,
+    /** Calls whose deadlines expired. */
     val timedOutCalls: Long = 0,
+    /** Most recent call duration in microseconds, if measured. */
     val lastCallDurationUs: Long? = null,
+    /** Total connection failures. */
     val connectionFailures: Long = 0,
+    /** Most recent failure stage, when known. */
     val lastFailureStage: ConnectionStage? = null,
+    /** Most recent recorded HTTP status, when available. */
     val lastHttpStatus: Int? = null,
 )
 

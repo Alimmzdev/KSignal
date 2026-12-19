@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 /** Use Query for browser WebSockets, which do not permit custom headers. */
 public enum class WebSocketAuthentication { Query, BearerHeader }
 
+/** Transport selected for a hub session. */
 public enum class HubTransport { WebSockets, LongPolling, ServerSentEvents, Custom }
 
 /** A failed transport startup, before the hub became connected. */
@@ -29,24 +30,35 @@ internal class TransportAttempt(val candidates: List<HubTransport>) {
     }
 }
 
+/** Operation in progress when a connection error occurred. */
 public enum class ConnectionStage { Connect, Authentication, Negotiation, WebSocket, Handshake, Receive, Send, LongPolling, ServerSentEvents }
 
+/** Base exception for hub connection failures. */
 public open class ConnectionException internal constructor(message: String) : Exception(message) {
+    /** Creates a generic connection failure without endpoint details. */
     public constructor() : this("SignalR connection failed or closed")
 }
 
+/** Failure during a specific stage of connection setup or communication. */
 public class ConnectionStageException internal constructor(
+    /** Operation that failed. */
     public val stage: ConnectionStage,
+    /** HTTP status when a response was received. */
     public val statusCode: Int? = null,
+    /** Optional untrusted error text from the server. Avoid logging it verbatim. */
     public val serverError: String? = null,
 ) : ConnectionException("SignalR failure during ${stage.name}" + (statusCode?.let { " (HTTP $it)" } ?: ""))
 
+/** A deadline expired during [stage]. */
 public class ConnectionTimeoutException internal constructor(public val stage: ConnectionStage) :
     ConnectionException("SignalR timeout during ${stage.name}")
 
+/** Severity of a diagnostic event. */
 public enum class LogLevel { Debug, Info, Warning }
 
+/** Receives diagnostics including message content when explicitly enabled. */
 public fun interface DiagnosticLogger {
+    /** Handles a diagnostic at the supplied severity. */
     public fun log(level: LogLevel, message: String)
 }
 

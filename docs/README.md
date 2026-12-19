@@ -15,3 +15,7 @@ GitHub Actions builds pull requests and deploys from main. The site uses the roo
 ## Document a version
 
 For each version, update the table in the root README and add a section to [Versions](./versions) with the source revision, minimum API version, example and upgrade notes. Label new examples in the guides and sample with their first supported version. Verify the published version on Maven Central before updating the Gradle snippets, imports and links in the README, site navigation, Getting Started, Platform Setup and migration guide.
+
+## API reference
+
+Run `./gradlew :signalr-klient:dokkaGeneratePublicationHtml` with JDK 21 and Android SDK 35. Open `signalr-klient/build/dokka/html/index.html` to inspect the generated API. Keep KDoc next to the public declarations in commonMain. The Documentation workflow copies the generated HTML into `/api/` after VitePress builds and publishes both sites together from main.

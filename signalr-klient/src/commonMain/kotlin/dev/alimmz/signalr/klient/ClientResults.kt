@@ -10,8 +10,10 @@ public class ClientResultException(public val publicMessage: String) : Exception
     init { require(publicMessage.isNotBlank()) }
 }
 
+/** The server did not complete the invocation within [timeoutMs] milliseconds. */
 public class InvocationTimeoutException(public val timeoutMs: Long) : Exception("Hub invocation exceeded $timeoutMs ms")
 
+/** Handle for removing a client result handler. */
 public class ResultRegistration internal constructor(private val remove: () -> Unit) {
     /** Stop accepting new requests. Calls already dispatched can finish. */
     public fun dispose(): Unit = remove()

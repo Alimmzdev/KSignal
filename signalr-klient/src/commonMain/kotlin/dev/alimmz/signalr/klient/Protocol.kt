@@ -44,6 +44,7 @@ internal fun invocation(
     if (id != null) put("invocationId", id)
 }
 
+/** Exponential retry schedule with jitter. */
 public class Backoff(
     private val initialMs: Long = 1000,
     private val maxMs: Long = 30000,
@@ -55,6 +56,7 @@ public class Backoff(
         require(initialMs in 1..maxMs && jitter in 0.0..1.0)
     }
 
+    /** Compute the wait in milliseconds for this retry attempt. */
     public fun delayMs(attempt: Int): Long {
         require(attempt >= 0)
         val base = (initialMs * 2.0.pow(attempt)).coerceAtMost(maxMs.toDouble())
@@ -62,12 +64,16 @@ public class Backoff(
     }
 }
 
+/** Lifecycle states exposed by [HubConnection.state]. */
 public enum class HubState { Disconnected, Connecting, Connected, Reconnecting, Disconnecting }
 
+/** Sink for connection log messages. */
 public fun interface Logger {
+    /** Receive one log message. */
     public fun log(message: String)
 }
 
+/** The server returned an error completion. Treat [serverError] as untrusted. */
 public class CompletionException(public val serverError: String) : Exception("Hub invocation failed")
 internal class HubClose(val retry: Boolean, val reason: String?) : Exception()
 
@@ -76,6 +82,7 @@ internal fun cancelInvocation(id: String) = buildJsonObject {
     put("invocationId", id)
 }
 
+/** A stream consumer fell behind and exhausted its receive buffer. */
 public class StreamBufferOverflowException internal constructor() :
     Exception("SignalR stream exceeded its 256-item buffer")
 

@@ -3,8 +3,11 @@ package dev.alimmz.signalr.klient
 import io.ktor.client.HttpClient
 import io.ktor.http.Url
 
+/** Configures a SignalR connection. Supply a client via [withHttpClient] before calling [build]. */
 public class HubConnectionBuilder private constructor(private val url: String) {
+    /** Factory for hub connection builders. */
     public companion object {
+        /** Begin configuration with the HTTP or HTTPS hub URL. */
         public fun create(url: String): HubConnectionBuilder = HubConnectionBuilder(url)
     }
 
@@ -33,15 +36,18 @@ public class HubConnectionBuilder private constructor(private val url: String) {
     private var ping = 15000L
     private var timeout = 30000L
 
+    /** Use a caller-owned Ktor client. Install WebSockets for WebSocket connections. */
     public fun withHttpClient(value: HttpClient): HubConnectionBuilder = apply { client = value }
     /** Use SignalR MessagePack v1 over binary-capable transports. */
     public fun withMessagePack(): HubConnectionBuilder = withHubProtocol(MessagePackHubProtocol)
 
+    /** Select the hub message codec. JSON is the default. */
     public fun withHubProtocol(value: HubProtocol): HubConnectionBuilder = apply {
         require(value.name.isNotBlank() && value.version > 0)
         protocol = value
     }
 
+    /** Use a custom transport implementation. */
     public fun withTransport(value: Transport): HubConnectionBuilder = apply {
         require(value.name.isNotBlank())
         custom = value
@@ -49,6 +55,7 @@ public class HubConnectionBuilder private constructor(private val url: String) {
         fallback = null
     }
 
+    /** Select a built-in transport for the connection. */
     public fun withTransport(value: HubTransport): HubConnectionBuilder = apply {
         require(value != HubTransport.Custom) { "Supply a Transport instance" }
         custom = null
@@ -71,7 +78,9 @@ public class HubConnectionBuilder private constructor(private val url: String) {
         trustedOrigins = origins.map(::trustedOrigin).toSet()
     }
 
+    /** Connect directly over WebSockets. Incompatible with fallback and stateful reconnect. */
     public fun skipNegotiation(value: Boolean = true): HubConnectionBuilder = apply { skip = value }
+    /** Resolve credentials on connection attempts. Return null to connect anonymously. */
     public fun withAccessTokenFactory(factory: suspend () -> String?): HubConnectionBuilder = apply { token = factory }
     /** Request ASP.NET Core 8+ session recovery over negotiated WebSockets. */
     public fun withStatefulReconnect(bufferSizeBytes: Int = 100_000): HubConnectionBuilder = apply {
@@ -79,8 +88,10 @@ public class HubConnectionBuilder private constructor(private val url: String) {
         replayBytes = bufferSizeBytes
     }
 
+    /** Retry lost connections with exponential backoff. */
     public fun withAutomaticReconnect(policy: Backoff = Backoff()): HubConnectionBuilder = apply { retry = policy }
 
+    /** Consult the supplied policy after a connection loss. */
     public fun withAutomaticReconnect(policy: RetryPolicy): HubConnectionBuilder = apply { retry = policy }
 
     /** Limit full reconnect rounds per outage. Zero disables full reconnects. */
@@ -94,21 +105,30 @@ public class HubConnectionBuilder private constructor(private val url: String) {
         endpoint = { validateEndpoint(url, factory(), allowed) }
     }
 
+    /** Run after reconnection, for example to restore server subscriptions. */
     public fun onReconnected(block: suspend HubConnection.() -> Unit): HubConnectionBuilder = apply { hooks.reconnected += block }
+    /** Observe the cause before reconnecting. */
     public fun onReconnecting(block: suspend HubConnection.(DisconnectInfo) -> Unit): HubConnectionBuilder =
         apply { hooks.reconnecting += block }
+    /** Run when the connection closes without further retries. */
     public fun onClosed(block: suspend HubConnection.(DisconnectInfo) -> Unit): HubConnectionBuilder =
         apply { hooks.closed += block }
+    /** Receive lifecycle log messages. */
     public fun withLogger(value: Logger): HubConnectionBuilder = apply { logger = value }
+    /** Expose cumulative counters through [HubConnection.metrics]. */
     public fun withMetrics(enabled: Boolean = true): HubConnectionBuilder = apply { metricsEnabled = enabled }
     /** Emit application messages to withDiagnostics at Debug level. Payloads may contain private data. */
     public fun withMessageContentLogging(enabled: Boolean = true): HubConnectionBuilder = apply {
         logMessageContent = enabled
     }
 
+    /** Receive structured log levels and diagnostic messages. */
     public fun withDiagnostics(value: DiagnosticLogger): HubConnectionBuilder = apply { diagnostics = value }
+    /** Attach additional headers to negotiation requests. */
     public fun withNegotiationHeaders(values: Map<String, String>): HubConnectionBuilder = apply { headers = values.toMap() }
+    /** Configure native WebSocket upgrade headers. Browsers restrict custom headers. */
     public fun withWebSocketHeaders(values: Map<String, String>): HubConnectionBuilder = apply { webSocketHeaders = values.toMap() }
+    /** Choose query or bearer authentication for WebSocket upgrades. */
     public fun withWebSocketAuthentication(value: WebSocketAuthentication): HubConnectionBuilder = apply { authentication = value }
 
     /** Deadline per built-in HTTP request, including polls and SSE startup. */
@@ -129,12 +149,14 @@ public class HubConnectionBuilder private constructor(private val url: String) {
         clientResultTimeout = timeoutMs
     }
 
+    /** Set the ping interval and receive timeout in milliseconds. The timeout must exceed the interval. */
     public fun withKeepAlive(pingMs: Long, serverTimeoutMs: Long): HubConnectionBuilder = apply {
         require(pingMs > 0 && serverTimeoutMs > pingMs)
         ping = pingMs
         timeout = serverTimeoutMs
     }
 
+    /** Validate the configuration and create a disconnected client. */
     public fun build(): HubConnection {
         val http = requireNotNull(client) { "Supply an HttpClient" }
         val binary = protocol.transferFormat == TransferFormat.Binary

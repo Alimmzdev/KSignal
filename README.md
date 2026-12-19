@@ -4,7 +4,7 @@ A Kotlin Multiplatform client for ASP.NET Core SignalR. Share a single hub clien
 
 We renamed **KSignal** to **SignalR Klient** to avoid confusion with another KSignal on [klibs.io](https://klibs.io/). The first release candidate uses `dev.alimmz:signalr-klient` and `dev.alimmz.signalr.klient`. See the [migration guide](docs/migration.md) before upgrading.
 
-[Documentation](https://signalr-klient.alimmz.dev) · [Maven Central 1.0.0-RC1](https://central.sonatype.com/artifact/dev.alimmz/signalr-klient/1.0.0-RC1) · [Apache-2.0](LICENSE)
+[Documentation](https://signalr-klient.alimmz.dev) · [API Reference](https://signalr-klient.alimmz.dev/api/) · [Maven Central 1.0.0-RC1](https://central.sonatype.com/artifact/dev.alimmz/signalr-klient/1.0.0-RC1) · [Apache-2.0](LICENSE)
 
 ## Add to a KMP app
 
@@ -18,9 +18,13 @@ commonMain.dependencies {
 
 Supply a Ktor 3.3.1 WebSocket engine in each platform source set, for example CIO on JVM, OkHttp on Android, Darwin on iOS and JS on WasmJS. Install `WebSockets` on the injected client. Your application owns that client and closes it after all hubs stop.
 
-## Run the Compose sample
+## Try the Compose chat
 
-The [Compose Multiplatform app](composeApp/README.md) shares its UI between Android and desktop. Connect to the local .NET hub, send an echo and watch connection state changes. Run `./gradlew -PruntimeChecks :composeApp:run` for desktop.
+[Run the sample](composeApp/README.md) on Android and desktop with the local ASP.NET Core hub. Both clients use the same Kotlin screen. Each sends a message with `invoke<Unit>` and collects broadcasts with `onPair<String, String>`.
+
+![Two clients receive the same three chat messages, newest first](composeApp/chat.gif)
+
+*Illustration based on messages exchanged through the sample hub. The Android and desktop apps use the same layout.*
 
 The [runtime workflow](.github/workflows/runtime.yml) tests the SDK on an Android emulator and in headless Chrome. Both clients exercise three forced WebSocket interruptions against ASP.NET Core. See [runtime and memory checks](docs/performance.md#runtime-checks).
 

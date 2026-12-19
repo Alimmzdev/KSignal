@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 
+/** SignalR client created with [HubConnectionBuilder]. Call [start] before invoking methods and [stop] when done. */
 public class HubConnection internal constructor(
     private val connect: suspend (TransportAttempt) -> TransportSession,
     private val retry: RetryPolicy? = null,
@@ -74,6 +75,7 @@ public class HubConnection internal constructor(
 
     private val lock = Mutex()
     private val status = MutableStateFlow(HubState.Disconnected)
+    /** Current lifecycle state including reconnect transitions. */
     public val state: StateFlow<HubState> = status.asStateFlow()
     private val selectedTransport = MutableStateFlow<HubTransport?>(null)
     /** The transport that completed the handshake, or null outside an active session. */
@@ -82,7 +84,9 @@ public class HubConnection internal constructor(
     /** Startup failures in the latest connection or reconnection round, in priority order. */
     public val transportFailures: StateFlow<List<TransportFailure>> = failures.asStateFlow()
     private val negotiatedId = MutableStateFlow<String?>(null)
+    /** Negotiated identifier, or null when unavailable. */
     public val connectionId: String? get() = negotiatedId.value
+    /** Observe identifier changes across sessions. */
     public val connectionIds: StateFlow<String?> = negotiatedId.asStateFlow()
     private val listeners = MutableStateFlow<Map<Job, String>>(emptyMap())
     private var worker: Job? = null
@@ -121,6 +125,7 @@ public class HubConnection internal constructor(
         handler(value)
     }
 
+    /** Answer a server invocation with two typed arguments. */
     public inline fun <reified A, reified B, reified R> onResultPair(
         target: String, crossinline handler: suspend (A, B) -> R,
     ): ResultRegistration = onResultArguments<R>(target) { args ->
@@ -128,6 +133,7 @@ public class HubConnection internal constructor(
         handler(decodeValue<A>(args[0]), decodeValue<B>(args[1]))
     }
 
+    /** Answer a server invocation using its raw JSON argument array. */
     public inline fun <reified R> onResultArguments(
         target: String, crossinline handler: suspend (JsonArray) -> R,
     ): ResultRegistration = registerResult(target) { args ->
@@ -138,15 +144,18 @@ public class HubConnection internal constructor(
     @PublishedApi
     internal fun registerResult(target: String, handler: ResultHandler): ResultRegistration = results.register(target, handler)
 
+    /** Collect future invocations of [target] as JSON argument arrays. */
     public fun onArguments(target: String): Flow<JsonArray> = events
         .filter { it.getValue("target").jsonPrimitive.content.equals(target, ignoreCase = true) }
         .map { it.getValue("arguments").jsonArray }
 
+    /** Collect typed events for [target]. Begin collecting before the server emits events. */
     public inline fun <reified T> on(target: String): Flow<T> = onArguments(target).map {
         if (T::class == Unit::class && it.isEmpty()) Unit as T
         else decodeValue<T>(it.single())
     }
 
+    /** Decode two event arguments as an ordered pair. */
     public inline fun <reified A, reified B> onPair(target: String): Flow<Pair<A, B>> =
         onArguments(target).map {
             require(it.size == 2) { "Expected two event arguments" }
@@ -164,10 +173,12 @@ public class HubConnection internal constructor(
         return job
     }
 
+    /** Cancel a listener job registered with [listen]. */
     public fun off(listener: Job) {
         if (listener in listeners.value) listener.cancel()
     }
 
+    /** Remove listeners registered through [listen] for this target. */
     public fun off(target: String) {
         listeners.value.forEach { (job, name) ->
             if (name.equals(target, ignoreCase = true)) job.cancel()
@@ -178,6 +189,7 @@ public class HubConnection internal constructor(
     public inline fun <reified T> stream(target: String, args: List<JsonElement> = emptyList()): Flow<T> =
         streamItems(target, args).map { decodeValue<T>(it) }
 
+    /** Start a server stream with Kotlin arguments on each collection. */
     public inline fun <reified T> stream(target: String, first: Any?, vararg rest: Any?): Flow<T> =
         stream<T>(target, arguments(first, rest, messagePack))
 
@@ -231,12 +243,15 @@ public class HubConnection internal constructor(
         }
     }
 
+    /** Send Kotlin arguments without waiting for a hub completion. */
     public suspend fun send(target: String, first: Any?, vararg rest: Any?): Unit =
         send(target, arguments(first, rest, messagePack))
 
+    /** Invoke with Kotlin arguments and await a typed result. Server errors throw [CompletionException]. */
     public suspend inline fun <reified T> invoke(target: String, first: Any?, vararg rest: Any?): T =
         invoke<T>(target, arguments(first, rest, messagePack))
 
+    /** Invoke with JSON arguments and await the matching completion. Use Unit for a void result. */
     public suspend inline fun <reified T> invoke(target: String, args: List<JsonElement> = emptyList()): T {
         val value = call(target, args)
         return if (T::class == Unit::class) Unit as T else decodeValue<T>(value)
@@ -260,6 +275,7 @@ public class HubConnection internal constructor(
         return if (Result::class == Unit::class) Unit as Result else decodeValue<Result>(value)
     }
 
+    /** Send JSON arguments without waiting for a return value. */
     public suspend fun send(target: String, args: List<JsonElement> = emptyList()) {
         val socket = lock.withLock { active ?: throw ConnectionException() }
         write(socket, invocation(target, args, null))
@@ -391,6 +407,7 @@ public class HubConnection internal constructor(
         }
     }
 
+    /** Open the transport and await the SignalR handshake. Handle initial connection failures at the call site. */
     public suspend fun start() {
         val ready = CompletableDeferred<Unit>()
         val job = lock.withLock {
@@ -417,6 +434,7 @@ public class HubConnection internal constructor(
         }
     }
 
+    /** Stop reconnect attempts and release session resources. The caller retains ownership of the HTTP client. */
     public suspend fun stop() {
         val insideWorker = currentCoroutineContext()[Owner]?.hub === this
         withContext(NonCancellable) {

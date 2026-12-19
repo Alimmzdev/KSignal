@@ -7,6 +7,7 @@ app.MapGet("/health", () => "ready");
 app.MapHub<InteropHub>("/hub", options => options.AllowStatefulReconnects = true);
 // Keep idle polls shorter than the Flutter test deadline, including during stop.
 app.MapHub<InteropHub>("/backup", options => options.LongPolling.PollTimeout = TimeSpan.FromSeconds(2));
+app.MapHub<ChatHub>("/chat");
 app.Run();
 
 public class InteropHub : Hub
@@ -43,4 +44,16 @@ public class InteropHub : Hub
     public DateTime EchoTime(DateTime value) => value;
     public string Echo(string value) => value;
     public Task Notify(byte[] value) => Clients.Caller.SendAsync("Bytes", value);
+}
+
+// Local sample only. Display names are supplied by clients, not authenticated identities.
+public class ChatHub : Hub
+{
+    public Task SendMessage(string name, string text)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 24 ||
+            string.IsNullOrWhiteSpace(text) || text.Length > 500)
+            throw new HubException("Invalid name or message.");
+        return Clients.All.SendAsync("ReceiveMessage", name.Trim(), text.Trim());
+    }
 }

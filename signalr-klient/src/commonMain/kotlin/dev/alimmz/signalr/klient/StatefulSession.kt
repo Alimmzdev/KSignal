@@ -5,6 +5,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 
+/** The stateful reconnect buffer cannot retain another unacknowledged message. */
 public class ReplayBufferFullException internal constructor() :
     ConnectionException("Stateful reconnect buffer is full")
 

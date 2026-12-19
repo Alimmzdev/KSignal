@@ -7,10 +7,12 @@ public data class RetryContext(
     val lastFailure: DisconnectInfo,
 )
 
+/** Decide how long to wait before retrying a lost connection. */
 public fun interface RetryPolicy {
     /** Return a delay in milliseconds, zero to retry immediately, or null to stop. */
     public fun nextDelayMs(context: RetryContext): Long?
 
+    /** Factories for predefined retry schedules. */
     public companion object {
         /** Four attempts after 0, 2, 10 and 30 seconds, matching signalr_netcore 1.4.4. */
         public fun flutterDefault(): RetryPolicy = delays(0, 2_000, 10_000, 30_000)
