@@ -1,5 +1,5 @@
 {
-  "name": "ksignal-docs",
+  "name": "signalr-klient-docs",
   "private": true,
   "scripts": {
     "dev": "vitepress dev",

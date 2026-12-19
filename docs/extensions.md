@@ -19,7 +19,7 @@ val hub = HubConnectionBuilder.create(url)
 For metrics, delegate to an existing codec. This example only records the frame size.
 
 ```kotlin
-import dev.alimmz.ksignal.*
+import dev.alimmz.signalr.klient.*
 import kotlinx.serialization.json.JsonObject
 
 object MeasuredJson : HubProtocol by JsonHubProtocol {

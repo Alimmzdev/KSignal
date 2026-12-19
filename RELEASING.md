@@ -1,6 +1,6 @@
 # Releasing SignalR Klient
 
-The release workflow stages a signed Kotlin Multiplatform publication under `dev.alimmz:ksignal`. Normal builds default to a local snapshot. Only a stable tag such as `v0.1.0` on a commit reachable from main starts staging.
+The release workflow stages a signed Kotlin Multiplatform publication under `dev.alimmz:signalr-klient`. Normal builds default to a local snapshot. RC1 snapshots stay local. Only a stable tag such as `v1.0.0` on a commit reachable from main starts staging.
 
 ## One-time setup
 
@@ -40,8 +40,8 @@ The release workflow stages a signed Kotlin Multiplatform publication under `dev
 Review the main branch, confirm CI passes, update the README for the planned version and check that Central has no existing release for those coordinates. From a clean, current checkout of main, use an unused version.
 
 ```sh
-git tag -a v0.1.0 -m "SignalR Klient 0.1.0"
-git push origin v0.1.0
+git tag -a v1.0.0 -m "SignalR Klient 1.0.0"
+git push origin v1.0.0
 ```
 
 Watch [Actions](https://github.com/Alimmzdev/SignalR-Klient/actions/workflows/release.yml). Review the validated deployment in [Central Portal](https://central.sonatype.com/publishing/deployments). Check version, signatures and all seven modules including the root publication. Click Publish only when ready. Published versions are immutable. Drop an incorrect staging deployment before retrying.

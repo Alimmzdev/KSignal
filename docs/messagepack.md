@@ -21,7 +21,7 @@ builder.Services.AddSignalR().AddMessagePackProtocol();
 For a hub that exposes `public string Echo(string text) => text;`, use the same invocation API as JSON.
 
 ```kotlin
-import dev.alimmz.ksignal.HubConnectionBuilder
+import dev.alimmz.signalr.klient.HubConnectionBuilder
 import io.ktor.client.HttpClient
 
 suspend fun echo(client: HttpClient, url: String): String {
@@ -56,8 +56,8 @@ The codec limits each message body to 1 MiB and nesting to 64 levels. Non-string
 Starting in [0.11.0](./versions#v0110), pass native values directly to a hub configured with `withMessagePack()`. The examples use the [integration hub](https://github.com/Alimmzdev/SignalR-Klient/blob/main/integration/Program.cs).
 
 ```kotlin
-import dev.alimmz.ksignal.HubConnection
-import dev.alimmz.ksignal.MessagePackTimestamp
+import dev.alimmz.signalr.klient.HubConnection
+import dev.alimmz.signalr.klient.MessagePackTimestamp
 
 suspend fun checkEcho(hub: HubConnection) {
     val data = byteArrayOf(0, 1, -1)
@@ -86,7 +86,7 @@ In another terminal, set `KSIGNAL_INTEROP_URL` to `http://127.0.0.1:39511/hub` a
 
 ```powershell
 $env:KSIGNAL_INTEROP_URL = "http://127.0.0.1:39511/hub"
-.\gradlew.bat :ksignal:jvmTest --tests dev.alimmz.ksignal.InteropTest --rerun
+.\gradlew.bat :signalr-klient:jvmTest --tests dev.alimmz.signalr.klient.InteropTest --rerun
 ```
 
 The CI interop job starts its own local server. Ordinary JVM test runs without the environment variable skip the network calls.

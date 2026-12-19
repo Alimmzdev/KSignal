@@ -5,7 +5,7 @@ Available in the [0.16.0 snapshot](./versions#v0160). Metrics are opt-in. The li
 ## Inspect a connection
 
 ```kotlin
-import dev.alimmz.ksignal.*
+import dev.alimmz.signalr.klient.*
 import io.ktor.client.HttpClient
 
 suspend fun measure(client: HttpClient, url: String): HubMetrics {
@@ -70,7 +70,7 @@ The GitHub Actions interop job starts ASP.NET Core 8 on loopback and writes a ta
 ```powershell
 $env:KSIGNAL_INTEROP_URL = "http://127.0.0.1:39511/hub"
 $env:KSIGNAL_REPORT = Join-Path $env:TEMP "signalr-report.md"
-.\gradlew.bat :ksignal:jvmTest --tests dev.alimmz.ksignal.CloudLoadTest --rerun
+.\gradlew.bat :signalr-klient:jvmTest --tests dev.alimmz.signalr.klient.CloudLoadTest --rerun
 Get-Content $env:KSIGNAL_REPORT
 ```
 

@@ -79,8 +79,8 @@ for (failure in hub.transportFailures.value) {
 Available in the [0.7.0 snapshot](./versions#v070). Choose SSE when the hub offers ServerSentEvents with text transfer and your proxy supports streaming responses. Use the HTTP or HTTPS hub URL.
 
 ```kotlin
-import dev.alimmz.ksignal.HubConnectionBuilder
-import dev.alimmz.ksignal.HubTransport
+import dev.alimmz.signalr.klient.HubConnectionBuilder
+import dev.alimmz.signalr.klient.HubTransport
 import io.ktor.client.HttpClient
 
 fun createSseHub(client: HttpClient, url: String) =
@@ -102,8 +102,8 @@ Disable proxy buffering. The HTTP response stays open, and the hub's receive tim
 Use this option when a proxy blocks WebSocket upgrades and the hub offers Long Polling with the transfer format required by your protocol. Pass the HTTP or HTTPS hub URL. The injected Ktor client only needs HTTP support for this mode.
 
 ```kotlin
-import dev.alimmz.ksignal.HubConnectionBuilder
-import dev.alimmz.ksignal.HubTransport
+import dev.alimmz.signalr.klient.HubConnectionBuilder
+import dev.alimmz.signalr.klient.HubTransport
 import io.ktor.client.HttpClient
 
 suspend fun echoOverHttp(client: HttpClient, url: String): String {
@@ -210,7 +210,7 @@ builder.withAutomaticReconnect(maxAttempts = 5) { context ->
 }
 ```
 
-Import `dev.alimmz.ksignal.*` for these examples. A policy receives the last disconnect, the number of completed retries and `elapsedMs` measured with a monotonic clock since the first retry decision. Return zero for immediate retry or null to stop. A negative delay or a thrown exception ends retries. The last builder policy replaces any earlier one.
+Import `dev.alimmz.signalr.klient.*` for these examples. A policy receives the last disconnect, the number of completed retries and `elapsedMs` measured with a monotonic clock since the first retry decision. Return zero for immediate retry or null to stop. A negative delay or a thrown exception ends retries. The last builder policy replaces any earlier one.
 
 Transport fallback within a round counts once. A successful handshake resets the counter. Zero attempts disables full reconnects. The single stateful resume attempt is separate and retains the negotiated endpoint.
 
