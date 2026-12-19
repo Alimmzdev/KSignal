@@ -1,4 +1,5 @@
 plugins {
+    id("org.jetbrains.dokka") version "2.1.0"
     kotlin("multiplatform")
     id("com.android.kotlin.multiplatform.library")
     id("com.vanniktech.maven.publish") version "0.34.0"
