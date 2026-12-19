@@ -1,6 +1,6 @@
 # Releasing SignalR Klient
 
-The release workflow stages a signed Kotlin Multiplatform publication under `dev.alimmz:signalr-klient`. Normal builds default to a local snapshot. RC1 snapshots stay local. Only a stable tag such as `v1.0.0` on a commit reachable from main starts staging.
+The release workflow stages a signed Kotlin Multiplatform publication under `dev.alimmz:signalr-klient`. Normal builds default to a local snapshot. Push a stable tag such as `v1.0.0` or a numbered release candidate such as `v1.0.0-RC1` on a commit reachable from main to start staging. The workflow strips the leading `v` and preserves the uppercase `-RC1` suffix. Both require manual approval in Central Portal.
 
 ## One-time setup
 
