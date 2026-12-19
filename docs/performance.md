@@ -37,6 +37,32 @@ suspend fun measure(client: HttpClient, url: String): HubMetrics {
 
 Diagnostics report invocation errors and timeouts without payloads or server error text. Metrics contain no URLs, credentials or message contents. Configure logging on your injected Ktor client separately.
 
+## Message content logging
+
+Available in the [0.19.0 snapshot](./versions#v0190). Content logging starts disabled. Register a diagnostic sink, then enable it only for the time you need.
+
+```kotlin
+val hub = HubConnectionBuilder.create(url)
+    .withHttpClient(client)
+    .withDiagnostics { level, message -> println("$level $message") }
+    .build()
+
+hub.start()
+try {
+    hub.logMessageContent = true
+    hub.invoke<String>("Echo", "hello")
+} finally {
+    hub.logMessageContent = false
+    hub.stop()
+}
+```
+
+Use `withMessageContentLogging()` before `build()` to start enabled. The flag belongs to one hub and survives reconnects and restarts. Switching it off keeps normal diagnostics active. Only `withDiagnostics` receives the content, at `LogLevel.Debug`. Keep the callback fast.
+
+Entries start with `Sent hub message` or `Received hub message`. They show the decoded JSON-shaped representation of invocations, stream items, completions, stream invocations and cancellations, including MessagePack traffic. Stateful replays do not produce duplicate entries. The logger skips negotiation, handshake, transport credentials, headers and control frames. It masks completion errors and common sensitive object fields such as `password`, `authorization`, `apiKey` and keys ending in `token`. Nested data is limited to 32 levels.
+
+**Privacy warning.** Free text, positional arguments, URLs inside payloads and unrecognized fields may contain personal data or secrets. Use test data and a private sink. Disabling logging cannot retract earlier entries.
+
 ## Reproduce the load test
 
 The GitHub Actions interop job starts ASP.NET Core 8 on loopback and writes a table to the job summary. To reproduce it, start the [integration hub](./messagepack#run-the-integration-test) and run the following in PowerShell.

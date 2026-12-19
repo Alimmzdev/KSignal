@@ -6,6 +6,7 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 | Version | First available feature | Gradle version | Source |
 | --- | --- | --- | --- |
+| [0.19.0](#v0190) | Opt-in message content logging | `0.19.0-SNAPSHOT` | [5ea9bbc](https://github.com/Alimmzdev/SignalR-Klient/tree/5ea9bbc16a70c6e16c9d77200347f2aaf462ee17) |
 | [0.18.0](#v0180) | Runtime settings and per-request credentials | `0.18.0-SNAPSHOT` | [8139072](https://github.com/Alimmzdev/SignalR-Klient/tree/813907264b57c0c785e1a7e673782070d8a80e00) |
 | [0.17.0](#v0170) | Connection safety and API stability | `0.17.0-SNAPSHOT` | [cc2b95e](https://github.com/Alimmzdev/SignalR-Klient/tree/cc2b95e2697753191cc2cff37087b8377381aa59) |
 | [0.16.0](#v0160) | Metrics and load testing | `0.16.0-SNAPSHOT` | [70d5e11](https://github.com/Alimmzdev/SignalR-Klient/tree/70d5e1157e3a1f083f28d00e9176bd7b551dba25) |
@@ -27,12 +28,12 @@ Use **0.2.0** for installations from [Maven Central](https://repo.maven.apache.o
 
 ## Build a snapshot locally
 
-Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try 0.18.0, run the following commands.
+Use JDK 21 and Android SDK 35. Building the iOS artifacts requires macOS with Xcode. In a fresh checkout, select the source revision from the table. For example, to try 0.19.0, run the following commands.
 
 ```sh
 git clone https://github.com/Alimmzdev/SignalR-Klient.git
 cd SignalR-Klient
-git switch --detach 813907264b57c0c785e1a7e673782070d8a80e00
+git switch --detach 5ea9bbc16a70c6e16c9d77200347f2aaf462ee17
 ./gradlew :ksignal:publishToMavenLocal
 ```
 
@@ -42,13 +43,17 @@ On Windows run `gradlew.bat :ksignal:publishToMavenLocal`. This writes to your l
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.alimmz:ksignal:0.18.0-SNAPSHOT")
+            implementation("dev.alimmz:ksignal:0.19.0-SNAPSHOT")
         }
     }
 }
 ```
 
 Follow [Platform Setup](./platform-setup) for the Ktor engine. The examples below assume a connected hub unless they show the builder.
+
+## 0.19.0 · Message content logging {#v0190}
+
+Use `withMessageContentLogging()` on the builder or change `hub.logMessageContent` while connected. The [diagnostics guide](./performance#message-content-logging) covers setup, redaction and privacy risks.
 
 ## 0.18.0 · Runtime settings and HTTP authentication {#v0180}
 
