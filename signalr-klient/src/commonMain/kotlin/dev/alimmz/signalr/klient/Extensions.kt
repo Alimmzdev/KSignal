@@ -4,22 +4,30 @@ import io.ktor.client.HttpClient
 import io.ktor.http.Url
 import kotlinx.serialization.json.*
 
+/** Wire representation required by a hub protocol. */
 public enum class TransferFormat { Text, Binary }
 
 /** A decoder belongs to one connection. Buffer partial frames and return complete messages in order. */
 public fun interface HubDecoder {
+    /** Consumes the next chunk and returns complete messages in wire order. */
     public fun feed(chunk: ByteArray): List<JsonObject>
 }
 
 /** Stateless encoder and decoder factory. Text is UTF-8. Include framing in each encoded message. */
 public interface HubProtocol {
+    /** Protocol name sent in the SignalR handshake. */
     public val name: String
+    /** Wire protocol version requested during the handshake. */
     public val version: Int get() = 1
+    /** Representation the transport must support. */
     public val transferFormat: TransferFormat
+    /** Encodes one complete framed hub message. */
     public fun encode(message: JsonObject): ByteArray
+    /** Creates a decoder with empty state for a new session. */
     public fun newDecoder(): HubDecoder
 }
 
+/** Default UTF-8 JSON protocol with record separator framing. */
 public object JsonHubProtocol : HubProtocol {
     override val name: String = "json"
     override val transferFormat: TransferFormat = TransferFormat.Text
@@ -34,6 +42,7 @@ public object JsonHubProtocol : HubProtocol {
     }
 }
 
+/** Length-prefixed binary SignalR MessagePack protocol. */
 public object MessagePackHubProtocol : HubProtocol {
     override val name: String = "messagepack"
     override val transferFormat: TransferFormat = TransferFormat.Binary
@@ -48,17 +57,25 @@ public object MessagePackHubProtocol : HubProtocol {
 public fun interface Transport {
     /** Server-advertised transport name. Only WebSockets can skip negotiation. */
     public val name: String get() = "WebSockets"
+    /** Opens a session for this attempt before the hub handshake. */
     public suspend fun connect(context: TransportContext): TransportSession
 }
 
 /** Sensitive connection details. Never log the URL, headers or access token. */
 public class TransportContext internal constructor(
+    /** Caller-owned HTTP client shared across attempts. */
     public val client: HttpClient,
+    /** Resolved endpoint for this attempt. May contain secrets. */
     public val url: Url,
+    /** Server connection identifier when negotiated. */
     public val connectionId: String?,
+    /** Optional credential for this attempt. Never log it. */
     public val accessToken: String?,
+    /** Required representation for hub messages. */
     public val transferFormat: TransferFormat,
+    /** Additional upgrade headers for native WebSocket clients. */
     public val webSocketHeaders: Map<String, String>,
+    /** How to transmit credentials during the WebSocket upgrade. */
     public val authentication: WebSocketAuthentication,
 )
 

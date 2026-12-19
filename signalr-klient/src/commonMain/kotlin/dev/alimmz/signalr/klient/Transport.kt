@@ -13,14 +13,23 @@ import kotlinx.serialization.json.*
 /** One open connection. Handshake writes use send. Binary reads include the handshake bytes.
  * shutdown must unblock pending reads and writes. Cleanup must be idempotent. */
 public interface TransportSession {
+    /** Negotiated server identifier if available. */
     public val connectionId: String? get() = null
+    /** Start background work owned by the session scope. */
     public suspend fun start(scope: CoroutineScope) {}
+    /** Write a handshake or text frame. */
     public suspend fun send(text: String)
+    /** Write a binary frame on a compatible transport. */
     public suspend fun sendBinary(bytes: ByteArray) { error("Binary transfer unavailable") }
+    /** Read the next chunk for binary mode, including handshake bytes. */
     public suspend fun readBytes(): ByteArray = error("Binary transfer unavailable")
+    /** Read the next text chunk. */
     public suspend fun read(): String = error("Text transfer unavailable")
+    /** Whether the transport provides its own keepalive. */
     public val inherentKeepAlive: Boolean get() = false
+    /** Unblock pending operations and initiate cleanup. */
     public fun shutdown()
+    /** Finish session cleanup. Repeated calls must be safe. */
     public suspend fun close(): Unit = shutdown()
 }
 

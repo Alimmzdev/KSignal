@@ -9,5 +9,6 @@ public class HubInput @PublishedApi internal constructor(
     internal val encode: (HubConnection) -> Flow<JsonElement>,
 )
 
+/** Wrap a typed flow as one streaming argument for an upload or duplex invocation. */
 public inline fun <reified T> hubInput(items: Flow<T>): HubInput =
     HubInput { hub -> items.map { hub.encodeValue<T>(it) } }

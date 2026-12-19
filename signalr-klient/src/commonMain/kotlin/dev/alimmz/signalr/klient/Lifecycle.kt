@@ -3,8 +3,10 @@ package dev.alimmz.signalr.klient
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
+/** Reason a session ended. */
 public enum class DisconnectCause { Stopped, ServerClose, Timeout, ConnectionLost }
 
+/** Disconnect details for lifecycle callbacks. Treat server error text as untrusted. */
 public data class DisconnectInfo(
     val cause: DisconnectCause,
     val connectionId: String?,
